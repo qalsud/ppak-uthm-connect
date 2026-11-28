@@ -245,6 +245,8 @@ test('teacher dashboard only shows activities for visible students', function ()
         ->assertInertia(fn (Assert $page) => $page
             ->has('recentActivities', 1)
             ->where('recentActivities.0.student', $mine->name)
+            ->where('recentActivities.0.type', 'activity')
+            ->has('recentActivities.0.time')
             ->where('activityCount', 1)
         );
 });

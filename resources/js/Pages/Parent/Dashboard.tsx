@@ -1,25 +1,23 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
-    AlertTriangle,
-    BookOpen,
     ChevronRight,
-    Eye,
     FileText,
     GraduationCap,
-    MessagesSquare,
+    UserCheck,
     Users,
     Wallet,
 } from 'lucide-react';
 
-import PageHeader from '@/Components/page-header';
+import AttendanceStatusChip from '@/Components/attendance-status-chip';
 import DateChip from '@/Components/date-chip';
-import AttendanceActions, { type AttendanceSummary } from '@/Components/attendance-actions';
+import PageHeader from '@/Components/page-header';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent } from '@/Components/ui/card';
+import type { AttendanceSummary } from '@/lib/attendance';
 import { useI18n } from '@/lib/i18n';
 import { useClassLabel as useClassLabelHook } from '@/lib/lists';
 import { parentBottomNav, parentNav } from '@/lib/navigation';
-import { formatMoney } from '@/lib/utils';
+import { cn, formatMoney } from '@/lib/utils';
 import type { PageProps } from '@/types';
 import AppShell from '@/Layouts/app-shell';
 
@@ -40,7 +38,6 @@ type Page = PageProps<{
     unreadCount: number;
 }>;
 
-
 export default function ParentDashboard() {
     const { t } = useI18n();
     const classLabel = useClassLabelHook();
@@ -49,104 +46,171 @@ export default function ParentDashboard() {
     const children = props.children as Page['children'];
     const unpaidTotal = (props.unpaidTotal as number) ?? 0;
     const memoCount = (props.memoCount as number) ?? 0;
-
-    const actions = [
-        { label: t('activities'), href: '/parent/activities', icon: BookOpen, tint: 'bg-violet-100 text-violet-600' },
-        { label: t('financials'), href: '/parent/financials', icon: Wallet, tint: 'bg-emerald-100 text-emerald-700' },
-        { label: t('messages'), href: '/parent/messages', icon: MessagesSquare, tint: 'bg-amber-100 text-amber-700' },
-    ];
+    const checkedIn = children.filter((child) =>
+        ['school', 'home'].includes(child.attendance?.status ?? 'none'),
+    ).length;
 
     return (
         <AppShell nav={parentNav} bottomNav={parentBottomNav} title={t('parent')}>
             <PageHeader
                 title={`${t('welcome')}, ${props.auth.user.name.split(' ')[0]}`}
-                description="Here's how your children are doing today"
+                description={t('parent_dashboard_subtitle')}
             >
                 <DateChip />
             </PageHeader>
 
+            {/* Compact overview — real attendance data, no decorative stats. */}
+            <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1.5 font-medium">
+                    <Users className="size-3.5" aria-hidden="true" />
+                    {children.length} {t('children').toLowerCase()}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1.5 font-medium text-emerald-700">
+                    <UserCheck className="size-3.5" aria-hidden="true" />
+                    {checkedIn} {t('checked_in')}
+                </span>
+            </div>
+
             {unpaidTotal > 0 && (
-                <Link href="/parent/financials">
-                    <Card className="mb-5 flex items-center gap-3 rounded-2xl border-amber-200 bg-amber-50 p-4 shadow-none">
-                        <AlertTriangle className="size-5 shrink-0 text-amber-700" />
-                        <div className="flex-1">
-                            <p className="text-sm font-semibold text-amber-800">
-                                {t('outstanding')}
+                <Card className="mb-5 rounded-2xl border-amber-200 bg-amber-50 shadow-none">
+                    <CardContent className="flex items-center gap-3 p-3.5">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+                            <Wallet className="size-4" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                            <p className="text-[11px] font-medium text-amber-700">
+                                {t('outstanding_payment')}
                             </p>
-                            <p className="text-xs text-amber-700">
-                                {formatMoney(unpaidTotal)} {t('due_tap_to_pay')}
+                            <p className="text-base font-bold leading-tight text-amber-900">
+                                {formatMoney(unpaidTotal)}
                             </p>
                         </div>
-                        <ChevronRight className="size-5 text-amber-700" />
-                    </Card>
-                </Link>
+                        <Button asChild size="sm" className="shrink-0">
+                            <Link href="/parent/financials">{t('pay_now')}</Link>
+                        </Button>
+                    </CardContent>
+                </Card>
             )}
 
-            {/* Quick actions */}
-            <div className="mb-6 grid grid-cols-3 gap-3">
-                {actions.map((a) => (
-                    <Link key={a.href} href={a.href} className="flex flex-col items-center gap-2">
-                        <span className={`flex size-14 items-center justify-center rounded-2xl ${a.tint}`}>
-                            <a.icon className="size-6" />
-                        </span>
-                        <span className="text-center text-[11px] font-medium text-muted-foreground">
-                            {a.label}
-                        </span>
-                    </Link>
-                ))}
+            {/* Children are the primary content, so they come before any
+                secondary shortcuts. */}
+            <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-foreground">{t('children')}</h2>
+                <span className="text-xs text-muted-foreground">{children.length}</span>
             </div>
 
-            {/* Children */}
-            <h2 className="mb-3 text-sm font-semibold text-foreground">{t('children')}</h2>
-            <div className="space-y-3">
-                {children.map((child) => (
-                    <Card key={child.id} className="rounded-2xl border-0 shadow-sm">
-                        <CardContent className="space-y-3 pt-4">
-                            <div className="flex items-center gap-3">
-                                <span className="flex size-11 items-center justify-center rounded-xl bg-brand-navy text-white">
-                                    <GraduationCap className="size-5" />
-                                </span>
-                                <div className="min-w-0 flex-1">
-                                    <p className="truncate font-semibold">{child.name}</p>
-                                    <p className="text-xs text-muted-foreground">
-                                        {child.centre ? child.centre.name + ' · ' : ''}
-                                        {classLabel(child.class)}
-                                        {child.age ? ` · ${child.age} thn` : ''}
-                                    </p>
-                                </div>
-                            </div>
-                            <AttendanceActions
-                                studentId={child.id}
-                                studentName={child.name}
-                                attendance={child.attendance}
-                                role="parent"
-                            />
+            {children.length === 0 ? (
+                <Card className="rounded-2xl border-0 shadow-sm">
+                    <CardContent className="flex items-center gap-3 p-4 text-sm text-muted-foreground">
+                        <Users className="size-4 shrink-0" aria-hidden="true" />
+                        {t('no_children')}
+                    </CardContent>
+                </Card>
+            ) : (
+                <div className="space-y-3">
+                    {children.map((child) => {
+                        const status = child.attendance?.status ?? 'none';
+                        const hasUpdate = status !== 'none';
+                        const absenceDetail =
+                            child.attendance?.absence_note ?? child.attendance?.absence_reason;
 
-                            <Link href={route('parent.children.show', { student: child.id })}>
-                                <Button variant="outline" className="h-10 w-full gap-1.5 rounded-xl">
-                                    <Eye className="size-4" />
-                                    {t('view_updates')}
-                                </Button>
-                            </Link>
-                        </CardContent>
-                    </Card>
-                ))}
-            </div>
+                        return (
+                            <Card key={child.id} className="rounded-2xl border-0 shadow-sm">
+                                <CardContent className="p-4">
+                                    <div className="flex items-start gap-3">
+                                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-navy text-white">
+                                            <GraduationCap className="size-5" aria-hidden="true" />
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-sm font-semibold text-foreground">
+                                                {child.name}
+                                            </p>
+                                            <p className="truncate text-[11px] text-muted-foreground">
+                                                {child.centre ? `${child.centre.name} · ` : ''}
+                                                {classLabel(child.class)}
+                                            </p>
+                                        </div>
+                                    </div>
 
-            {/* Memos + Teachers shortcuts */}
-            <div className="mt-4 grid grid-cols-2 gap-3">
-                <Link href="/parent/memos" className="flex items-center gap-3 rounded-2xl border bg-card p-4">
-                    <span className="flex size-10 items-center justify-center rounded-xl bg-sky-100 text-sky-600">
-                        <FileText className="size-5" />
+                                    {child.attendance?.health_note && (
+                                        <p className="mt-2 truncate rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-700">
+                                            {child.attendance.health_note}
+                                        </p>
+                                    )}
+
+                                    {status === 'absent' && absenceDetail && (
+                                        <p className="mt-2 truncate rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-700">
+                                            {absenceDetail}
+                                        </p>
+                                    )}
+
+                                    <div className="mt-2.5">
+                                        <AttendanceStatusChip attendance={child.attendance} />
+                                    </div>
+
+                                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                                        <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                                            <span
+                                                className={cn(
+                                                    'size-1.5 rounded-full',
+                                                    hasUpdate ? 'bg-emerald-500' : 'bg-slate-300',
+                                                )}
+                                            />
+                                            {hasUpdate
+                                                ? t('updated_by_teacher')
+                                                : t('no_update_yet')}
+                                        </span>
+                                        <Button
+                                            asChild
+                                            variant="outline"
+                                            size="sm"
+                                            className="h-8 shrink-0 gap-1 rounded-lg px-2.5 text-xs"
+                                        >
+                                            <Link
+                                                href={route('parent.children.show', {
+                                                    student: child.id,
+                                                })}
+                                            >
+                                                {t('view_updates')}
+                                                <ChevronRight
+                                                    className="size-3.5"
+                                                    aria-hidden="true"
+                                                />
+                                            </Link>
+                                        </Button>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        );
+                    })}
+                </div>
+            )}
+
+            {/* Secondary destinations that are not in the bottom bar stay
+                reachable, but sit below the children section. */}
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
+                <Link
+                    href="/parent/memos"
+                    className="flex items-center gap-2.5 rounded-xl border bg-card px-3 py-2.5 transition-colors hover:bg-muted/50"
+                >
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-sky-600">
+                        <FileText className="size-4" aria-hidden="true" />
                     </span>
-                    <span className="flex-1 text-sm font-medium">{t('memos')}</span>
-                    <span className="text-xs text-muted-foreground">{memoCount}</span>
+                    <span className="min-w-0 flex-1 truncate text-xs font-medium">
+                        {t('memos')}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">{memoCount}</span>
                 </Link>
-                <Link href="/parent/teachers" className="flex items-center gap-3 rounded-2xl border bg-card p-4">
-                    <span className="flex size-10 items-center justify-center rounded-xl bg-violet-100 text-violet-600">
-                        <Users className="size-5" />
+                <Link
+                    href="/parent/teachers"
+                    className="flex items-center gap-2.5 rounded-xl border bg-card px-3 py-2.5 transition-colors hover:bg-muted/50"
+                >
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-violet-600">
+                        <Users className="size-4" aria-hidden="true" />
                     </span>
-                    <span className="flex-1 text-sm font-medium">{t('teachers')}</span>
+                    <span className="min-w-0 flex-1 truncate text-xs font-medium">
+                        {t('teachers')}
+                    </span>
                 </Link>
             </div>
         </AppShell>

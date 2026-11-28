@@ -1,18 +1,13 @@
 import { Link, usePage } from '@inertiajs/react';
-import {
-    BookOpen,
-    CalendarCheck,
-    FileText,
-    Plus,
-    Search,
-} from 'lucide-react';
+import { CalendarCheck, FileText, History, Search, Users } from 'lucide-react';
 import { useState } from 'react';
 
-import PageHeader from '@/Components/page-header';
+import AttendanceActions, { type AttendanceSummary } from '@/Components/attendance-actions';
+import AttendanceStatusChip from '@/Components/attendance-status-chip';
 import DateChip from '@/Components/date-chip';
+import PageHeader from '@/Components/page-header';
 import StatCard from '@/Components/stat-card';
 import StatusBadge from '@/Components/status-badge';
-import AttendanceActions, { type AttendanceSummary } from '@/Components/attendance-actions';
 import { Button } from '@/Components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { Input } from '@/Components/ui/input';
@@ -50,10 +45,15 @@ type Page = PageProps<{
     today: string;
     activityCount: number;
     memoCount: number;
-    recentActivities: Array<{ id: number; date: string; student: string }>;
+    recentActivities: Array<{
+        id: number;
+        date: string;
+        time: string | null;
+        student: string;
+        type: string;
+    }>;
     assignedClass?: string | null;
 }>;
-
 
 export default function TeacherDashboard() {
     const { t } = useI18n();
@@ -66,21 +66,29 @@ export default function TeacherDashboard() {
     const recentActivities = props.recentActivities as Page['recentActivities'];
     const assignedClass = props.assignedClass as string | null | undefined;
 
+    // Progress already lives in the bottom bar; keep only the two shortcuts
+    // that are not duplicated there.
     const actions = [
-        { label: t('record_new'), href: '/teacher/activities', icon: CalendarCheck, tint: 'bg-sky-100 text-sky-600' },
-        { label: t('progress'), href: '/teacher/progress', icon: BookOpen, tint: 'bg-violet-100 text-violet-600' },
-        { label: t('memos'), href: '/teacher/memos', icon: FileText, tint: 'bg-emerald-100 text-emerald-700' },
+        {
+            label: t('record_new'),
+            href: '/teacher/activities',
+            icon: CalendarCheck,
+            tint: 'bg-sky-100 text-sky-600',
+        },
+        {
+            label: t('memos'),
+            href: '/teacher/memos',
+            icon: FileText,
+            tint: 'bg-emerald-100 text-emerald-700',
+        },
     ];
 
     const [classFilter, setClassFilter] = useState('all');
     const [statusFilter, setStatusFilter] = useState('all');
     const [query, setQuery] = useState('');
 
-    const classFilters = [
-        { value: 'all', label: t('all') },
-        { value: '5tahun', label: '5 Tahun' },
-        { value: '6bintang', label: '6 Bintang' },
-    ];
+    // Build the class filter from the real students instead of a hardcoded list.
+    const classOptions = Array.from(new Set(students.map((student) => student.class)));
 
     const filteredStudents = students.filter((s) => {
         if (classFilter !== 'all' && s.class !== classFilter) {
@@ -88,6 +96,13 @@ export default function TeacherDashboard() {
         }
 
         if (statusFilter === 'activity_pending' && s.activity_logged) {
+            return false;
+        }
+
+        if (
+            ['none', 'school', 'home', 'absent'].includes(statusFilter) &&
+            (s.attendance?.status ?? 'none') !== statusFilter
+        ) {
             return false;
         }
 
@@ -102,36 +117,45 @@ export default function TeacherDashboard() {
         <AppShell nav={teacherNav} bottomNav={teacherBottomNav} title={t('teacher')}>
             <PageHeader
                 title={`${t('welcome')}, ${props.auth.user.name.split(' ')[0]}`}
-                description="Here's what's happening in class today"
+                description={t('teacher_dashboard_subtitle')}
             >
                 <DateChip />
                 <Link href="/teacher/activities" className="hidden sm:block">
                     <Button className="gap-1.5">
-                        <Plus className="size-4" />
+                        <CalendarCheck className="size-4" aria-hidden="true" />
                         {t('record_new')}
                     </Button>
                 </Link>
             </PageHeader>
 
-            {/* Quick actions */}
-            <div className="mb-6 grid grid-cols-3 gap-3">
-                {actions.map((a) => (
-                    <Link key={a.href} href={a.href} className="flex flex-col items-center gap-2">
-                        <span className={`flex size-14 items-center justify-center rounded-2xl ${a.tint}`}>
-                            <a.icon className="size-6" />
+            {/* Quick actions: only destinations not already in the bottom bar. */}
+            <div className="mb-5 grid grid-cols-2 gap-3">
+                {actions.map((action) => (
+                    <Link
+                        key={action.href}
+                        href={action.href}
+                        className="flex items-center gap-3 rounded-2xl border bg-card p-3 transition-colors hover:bg-muted/50"
+                    >
+                        <span
+                            className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${action.tint}`}
+                        >
+                            <action.icon className="size-5" aria-hidden="true" />
                         </span>
-                        <span className="text-center text-[11px] font-medium text-muted-foreground">
-                            {a.label}
-                        </span>
+                        <span className="min-w-0 text-sm font-medium">{action.label}</span>
                     </Link>
                 ))}
             </div>
 
-            {/* KPIs */}
-            <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
-                <StatCard label={t('students')} value={students.length} icon={CalendarCheck} />
-                <StatCard label={`${t('daily_activities')} (${t('today').toLowerCase()})`} value={activityCount} icon={CalendarCheck} />
-                <StatCard label={t('memos')} value={memoCount} icon={FileText} />
+            {/* Three equal, compact statistics — labels wrap instead of truncating. */}
+            <div className="mb-5 grid grid-cols-3 gap-2">
+                <StatCard compact label={t('students')} value={students.length} icon={Users} />
+                <StatCard
+                    compact
+                    label={t('activities_today')}
+                    value={activityCount}
+                    icon={CalendarCheck}
+                />
+                <StatCard compact label={t('memos')} value={memoCount} icon={FileText} />
             </div>
 
             {/* Students — cards on mobile, table on desktop */}
@@ -146,36 +170,56 @@ export default function TeacherDashboard() {
                 </CardHeader>
 
                 {/* Filter bar */}
-                <div className="flex flex-wrap items-center gap-2 border-y px-4 py-3">
-                    <div className="flex rounded-lg border p-0.5">
-                        {!assignedClass &&
-                            classFilters.map((f) => (
+                <div className="space-y-2 border-y px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                        {!assignedClass && (
+                            <div className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto rounded-lg border p-0.5 sm:flex-none">
                                 <button
-                                    key={f.value}
                                     type="button"
-                                    onClick={() => setClassFilter(f.value)}
-                                    className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                                        classFilter === f.value
+                                    onClick={() => setClassFilter('all')}
+                                    className={`shrink-0 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                                        classFilter === 'all'
                                             ? 'bg-brand-navy text-white'
                                             : 'text-muted-foreground hover:bg-muted'
                                     }`}
                                 >
-                                    {f.label}
+                                    {t('all')}
                                 </button>
-                            ))}
+                                {classOptions.map((value) => (
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        onClick={() => setClassFilter(value)}
+                                        className={`shrink-0 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                                            classFilter === value
+                                                ? 'bg-brand-navy text-white'
+                                                : 'text-muted-foreground hover:bg-muted'
+                                        }`}
+                                    >
+                                        {classLabel(value)}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+
+                        <Select value={statusFilter} onValueChange={setStatusFilter}>
+                            <SelectTrigger className="h-9 w-full sm:w-44" aria-label={t('status')}>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">{t('all')}</SelectItem>
+                                <SelectItem value="activity_pending">
+                                    {t('activity_pending')}
+                                </SelectItem>
+                                <SelectItem value="none">{t('not_arrived')}</SelectItem>
+                                <SelectItem value="school">{t('at_school')}</SelectItem>
+                                <SelectItem value="home">{t('back_home')}</SelectItem>
+                                <SelectItem value="absent">{t('absent')}</SelectItem>
+                            </SelectContent>
+                        </Select>
                     </div>
 
-                    <Select value={statusFilter} onValueChange={setStatusFilter}>
-                        <SelectTrigger className="h-9 w-44" aria-label={t('status')}>
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">{t('all')}</SelectItem>
-                            <SelectItem value="activity_pending">{t('activity_pending')}</SelectItem>
-                        </SelectContent>
-                    </Select>
-
-                    <div className="relative min-w-40 flex-1">
+                    <div className="relative">
                         <Search
                             aria-hidden="true"
                             className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -190,7 +234,7 @@ export default function TeacherDashboard() {
                     </div>
                 </div>
 
-                <CardContent className="max-h-[65vh] space-y-3 overflow-y-auto overscroll-contain pt-4 lg:hidden">
+                <CardContent className="space-y-3 pt-4 lg:hidden">
                     {filteredStudents.length === 0 ? (
                         <p className="py-8 text-center text-sm text-muted-foreground">
                             {t('no_match')}
@@ -198,26 +242,40 @@ export default function TeacherDashboard() {
                     ) : (
                         filteredStudents.map((s) => (
                             <div key={s.id} className="rounded-xl border p-3">
-                                <div className="mb-2 flex items-center justify-between">
-                                    <div>
-                                        <p className="font-medium">{s.name}</p>
-                                        <p className="text-xs text-muted-foreground">
-                                            {classLabel(s.class)}
-                                        </p>
+                                <div className="min-w-0">
+                                    <p className="truncate text-sm font-semibold">{s.name}</p>
+                                    <p className="text-[11px] text-muted-foreground">
+                                        {classLabel(s.class)}
+                                    </p>
+                                </div>
+
+                                <div className="mt-2.5 space-y-1.5 rounded-lg bg-muted/40 px-2.5 py-2">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="text-[11px] font-medium text-muted-foreground">
+                                            {t('daily_activities')}
+                                        </span>
+                                        <StatusBadge
+                                            status={s.activity_logged ? 'paid' : 'unpaid'}
+                                            label={
+                                                s.activity_logged
+                                                    ? t('activity_logged')
+                                                    : t('activity_pending')
+                                            }
+                                        />
                                     </div>
-                                </div>
-                                <div className="flex flex-wrap gap-2">
-                                    <StatusBadge
-                                        status={s.activity_logged ? 'paid' : 'unpaid'}
-                                        label={s.activity_logged ? t('activity_logged') : t('activity_pending')}
-                                    />
-                                </div>
-                                <div className="mt-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-1.5">
+                                        <span className="text-[11px] font-medium text-muted-foreground">
+                                            {t('attendance')}
+                                        </span>
+                                        <AttendanceStatusChip attendance={s.attendance} />
+                                    </div>
                                     <AttendanceActions
                                         studentId={s.id}
                                         studentName={s.name}
                                         attendance={s.attendance}
                                         role="teacher"
+                                        contextual
+                                        showChip={false}
                                     />
                                 </div>
                             </div>
@@ -248,7 +306,10 @@ export default function TeacherDashboard() {
                                             {s.activity_logged ? (
                                                 <StatusBadge status="paid" label={t('logged')} />
                                             ) : (
-                                                <StatusBadge status="neutral" label={t('not_logged')} />
+                                                <StatusBadge
+                                                    status="neutral"
+                                                    label={t('not_logged')}
+                                                />
                                             )}
                                         </TableCell>
                                         <TableCell>
@@ -271,26 +332,45 @@ export default function TeacherDashboard() {
 
             {/* Recent activities */}
             <Card className="rounded-2xl border-0 shadow-sm">
-                <CardHeader className="pb-2">
+                <CardHeader className="flex-row items-center justify-between pb-2">
                     <CardTitle className="flex items-center gap-2 text-base">
-                        <BookOpen className="size-4 text-primary" />
+                        <History className="size-4 text-primary" aria-hidden="true" />
                         {t('recent_records')}
                     </CardTitle>
+                    {recentActivities.length > 0 && (
+                        <Link
+                            href="/teacher/activities"
+                            className="text-xs font-medium text-primary"
+                        >
+                            {t('view_all')}
+                        </Link>
+                    )}
                 </CardHeader>
                 <CardContent>
                     {recentActivities.length === 0 ? (
-                        <p className="py-6 text-center text-sm text-muted-foreground">
-                            {t('no_data')}
-                        </p>
+                        <div className="flex items-center gap-2 rounded-lg bg-muted/40 px-3 py-2.5 text-xs text-muted-foreground">
+                            <History className="size-4 shrink-0" aria-hidden="true" />
+                            {t('no_recent_records')}
+                        </div>
                     ) : (
-                        <div className="space-y-2">
-                            {recentActivities.map((a) => (
+                        <div className="divide-y rounded-xl border">
+                            {recentActivities.map((activity) => (
                                 <div
-                                    key={a.id}
-                                    className="flex items-center justify-between rounded-xl bg-muted/50 px-3 py-2.5"
+                                    key={activity.id}
+                                    className="flex items-center gap-2.5 px-3 py-2"
                                 >
-                                    <span className="text-sm font-medium">{a.student}</span>
-                                    <span className="text-xs text-muted-foreground">{a.date}</span>
+                                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+                                        <CalendarCheck className="size-4" aria-hidden="true" />
+                                    </span>
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate text-sm font-medium">
+                                            {activity.student}
+                                        </p>
+                                        <p className="text-[11px] text-muted-foreground">
+                                            {t(activity.type)} · {activity.date}
+                                            {activity.time ? ` · ${activity.time}` : ''}
+                                        </p>
+                                    </div>
                                 </div>
                             ))}
                         </div>

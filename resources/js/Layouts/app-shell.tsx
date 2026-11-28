@@ -271,8 +271,10 @@ export default function AppShell({ children, nav = [], bottomNav = [], title }: 
                     <main
                         id="main-content"
                         tabIndex={-1}
-                        className={`flex-1 px-4 py-6 sm:px-6 lg:px-8 ${
-                            bottomNav.length > 0 ? 'pb-28 lg:pb-6' : ''
+                        className={`flex-1 px-4 pb-6 pt-6 sm:px-6 lg:px-8 ${
+                            bottomNav.length > 0
+                                ? 'pb-[calc(7rem+env(safe-area-inset-bottom,0px))] lg:pb-6'
+                                : ''
                         }`}
                     >
                         {children}

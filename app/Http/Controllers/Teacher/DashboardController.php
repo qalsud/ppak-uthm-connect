@@ -50,12 +50,14 @@ class DashboardController extends Controller
             ->with('student:id,name,class')
             ->latest('date')
             ->latest('id')
-            ->limit(6)
+            ->limit(3)
             ->get()
             ->map(fn ($a) => [
                 'id' => $a->id,
                 'date' => $a->date->format('d M Y'),
+                'time' => $a->created_at?->format('H:i'),
                 'student' => $a->student?->name ?? '—',
+                'type' => 'activity',
             ]);
 
         return Inertia::render('Teacher/Dashboard', [

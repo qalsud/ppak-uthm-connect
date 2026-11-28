@@ -149,7 +149,7 @@
     "absent": "Tidak hadir",
     "at_school": "Di sekolah",
     "back_home": "Di rumah",
-    "not_arrived": "Belum tiba",
+    "not_arrived": "Belum daftar masuk",
     "pay": "Bayar",
     "new": "Baharu",
     "new_conversation": "Perbualan baharu",
@@ -1006,5 +1006,15 @@
     "finance.pending": "Tertunggak proses",
     "finance.failed": "Gagal",
     "approval.created": "Rekod dicipta.",
-    "clear": "Kosongkan"
+    "clear": "Kosongkan",
+    "parent_dashboard_subtitle": "Beginilah perkembangan anak-anak anda hari ini.",
+    "teacher_dashboard_subtitle": "Inilah yang berlaku di kelas hari ini.",
+    "outstanding_payment": "Bayaran tertunggak",
+    "pay_now": "Bayar sekarang",
+    "checked_in": "telah daftar masuk",
+    "no_update_yet": "Belum ada kemas kini",
+    "no_children": "Belum ada anak aktif dipautkan pada akaun anda.",
+    "mark_arrived": "Tanda tiba",
+    "mark_picked_up": "Tanda diambil",
+    "no_recent_records": "Belum ada rekod terkini."
 }

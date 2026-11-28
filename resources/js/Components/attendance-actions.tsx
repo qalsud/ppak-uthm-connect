@@ -2,29 +2,16 @@ import { LogIn, LogOut, UserMinus } from 'lucide-react';
 import { useState } from 'react';
 
 import AbsentDialog from '@/Components/absent-dialog';
+import AttendanceStatusChip from '@/Components/attendance-status-chip';
 import CheckInDialog from '@/Components/check-in-dialog';
 import CheckoutDialog, { type Collector } from '@/Components/checkout-dialog';
 import PhotoThumb from '@/Components/photo-thumb';
 import { Button } from '@/Components/ui/button';
 import { localDate } from '@/lib/date';
+import type { AttendanceSummary } from '@/lib/attendance';
 import { useI18n } from '@/lib/i18n';
-import type { PhotoInfo } from '@/lib/photo';
 
-export type AttendanceSummary = {
-    status: 'none' | 'school' | 'home' | 'absent';
-    arrived_at: string | null;
-    departed_at: string | null;
-    temperature?: string | null;
-    health_note?: string | null;
-    absence_type?: string | null;
-    absence_reason?: string | null;
-    absence_note?: string | null;
-    collected_by?: string | null;
-    collector_override?: string | null;
-    photo?: PhotoInfo | null;
-    note?: string | null;
-    photo_override?: boolean;
-};
+export type { AttendanceSummary } from '@/lib/attendance';
 
 const empty: AttendanceSummary = {
     status: 'none',
@@ -34,6 +21,7 @@ const empty: AttendanceSummary = {
     health_note: null,
     absence_type: null,
     absence_reason: null,
+    absence_note: null,
     collected_by: null,
     collector_override: null,
     photo: null,
@@ -50,6 +38,7 @@ export default function AttendanceActions({
     showChip = true,
     collectors = [],
     isAdmin = false,
+    contextual = false,
 }: {
     studentId: number;
     studentName?: string;
@@ -63,6 +52,12 @@ export default function AttendanceActions({
     collectors?: Collector[];
     /** Admin acting on a teacher screen (Phase A). */
     isAdmin?: boolean;
+    /**
+     * Show only the actions that make sense for the current attendance state
+     * (used by compact dashboards). The full attendance register keeps every
+     * action visible with disabled states.
+     */
+    contextual?: boolean;
 }) {
     const { t } = useI18n();
     const [checkInOpen, setCheckInOpen] = useState(false);
@@ -73,11 +68,7 @@ export default function AttendanceActions({
     const readOnly = role === 'parent';
     const {
         status,
-        arrived_at,
-        departed_at,
-        temperature,
         health_note,
-        absence_type,
         absence_reason,
         absence_note,
         photo,
@@ -90,37 +81,11 @@ export default function AttendanceActions({
     const future = !!date && date > localDate();
     const futureBlocked = future && status !== 'absent';
 
-    const elevated = temperature !== null && temperature !== undefined && parseFloat(temperature) >= 37.5;
-
-    const chip =
-        status === 'school'
-            ? {
-                  label: `${t('at_school')}${arrived_at ? ` · ${arrived_at}` : ''}${
-                      temperature ? ` · ${temperature}°C` : ''
-                  }`,
-                  cls: elevated ? 'bg-amber-100 text-amber-700' : 'bg-sky-100 text-sky-700',
-              }
-            : status === 'home'
-              ? { label: `${t('back_home')}${departed_at ? ` · ${departed_at}` : ''}`, cls: 'bg-emerald-100 text-emerald-700' }
-              : status === 'absent'
-                ? {
-                      label: `${t('absent')}${absence_type ? ` · ${t(`absence.${absence_type}`)}` : ''}`,
-                      cls: 'bg-rose-100 text-rose-700',
-                  }
-                : { label: t('not_arrived'), cls: 'bg-slate-100 text-slate-600' };
+    const chip = <AttendanceStatusChip attendance={attendance} />;
 
     return (
         <div className="space-y-2">
-            {showChip && (
-                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ${chip.cls}`}>
-                    {chip.label}
-                    {elevated && (
-                        <span className="rounded-full bg-amber-200 px-1.5 text-[9px] font-semibold text-amber-800">
-                            {t('elevated')}
-                        </span>
-                    )}
-                </span>
-            )}
+            {showChip && chip}
 
             {health_note && <p className="text-[11px] text-muted-foreground">{health_note}</p>}
 
@@ -149,7 +114,48 @@ export default function AttendanceActions({
             )}
 
             {readOnly ? (
-                <p className="text-[11px] text-muted-foreground">{t('updated_by_teacher')}</p>
+                <p className="text-[11px] text-muted-foreground">
+                    {status === 'none' ? t('no_update_yet') : t('updated_by_teacher')}
+                </p>
+            ) : contextual ? (
+                futureBlocked || status === 'none' || status === 'school' ? (
+                    <div className="mt-2">
+                        {futureBlocked ? (
+                            <p className="text-[11px] text-muted-foreground">
+                                {t('future_view_only')}
+                            </p>
+                        ) : status === 'none' ? (
+                            <div className="grid grid-cols-2 gap-2">
+                                <Button
+                                    type="button"
+                                    className="h-10 gap-1.5 rounded-lg text-xs"
+                                    onClick={() => setCheckInOpen(true)}
+                                >
+                                    <LogIn className="size-4" />
+                                    {t('mark_arrived')}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="h-10 gap-1.5 rounded-lg text-xs text-destructive"
+                                    onClick={() => setAbsentOpen(true)}
+                                >
+                                    <UserMinus className="size-4" />
+                                    {t('mark_absent')}
+                                </Button>
+                            </div>
+                        ) : (
+                            <Button
+                                type="button"
+                                className="h-10 w-full gap-1.5 rounded-lg text-xs"
+                                onClick={() => setCheckoutOpen(true)}
+                            >
+                                <LogOut className="size-4" />
+                                {t('mark_picked_up')}
+                            </Button>
+                        )}
+                    </div>
+                ) : null
             ) : (
                 <div className="space-y-2">
                     <div className="grid grid-cols-2 gap-2">

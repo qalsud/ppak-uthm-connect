@@ -149,7 +149,7 @@
     "absent": "Absent",
     "at_school": "At school",
     "back_home": "Back home",
-    "not_arrived": "Not arrived yet",
+    "not_arrived": "Not checked in",
     "pay": "Pay",
     "new": "New",
     "new_conversation": "New conversation",
@@ -1005,5 +1005,15 @@
     "finance.pending": "Pending",
     "finance.failed": "Failed",
     "approval.created": "Record created.",
-    "clear": "Clear"
+    "clear": "Clear",
+    "parent_dashboard_subtitle": "Here's how your children are doing today.",
+    "teacher_dashboard_subtitle": "Here's what's happening in class today.",
+    "outstanding_payment": "Outstanding payment",
+    "pay_now": "Pay now",
+    "checked_in": "checked in",
+    "no_update_yet": "No update yet",
+    "no_children": "No active children are linked to your account yet.",
+    "mark_arrived": "Mark arrived",
+    "mark_picked_up": "Mark picked up",
+    "no_recent_records": "No recent records yet."
 }

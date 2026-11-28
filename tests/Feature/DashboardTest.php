@@ -60,3 +60,25 @@ test('the dashboard year filter is clamped to a sensible range', function () {
         ->get(route('admin.dashboard', ['year' => 1900]))
         ->assertInertia(fn (Assert $page) => $page->where('year', now()->year - 5));
 });
+
+test('the parent dashboard exposes each child attendance summary', function () {
+    $parent = User::factory()->role(UserRole::Parent)->create();
+    $student = Student::factory()->create([
+        'parent_id' => $parent->id,
+        'status' => 'active',
+    ]);
+
+    Attendance::create([
+        'student_id' => $student->id,
+        'date' => today()->toDateString(),
+        'arrived_at' => today()->setTime(7, 30),
+    ]);
+
+    $this->actingAs($parent)
+        ->get(route('parent.dashboard'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('children', 1)
+            ->where('children.0.attendance.status', 'school')
+            ->where('children.0.attendance.arrived_at', '07:30')
+        );
+});
