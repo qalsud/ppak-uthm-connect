@@ -19,13 +19,17 @@ class DashboardController extends Controller
             ->active()
             ->with('centre:id,name')
             ->withSum(
-                ['financialRecords as unpaid_total' => fn ($q) => $q->where('status', 'unpaid')],
+                ['financialRecords as unpaid_total' => fn ($q) => $q->outstanding()],
                 'amount',
+            )
+            ->withSum(
+                ['financialRecords as paid_total' => fn ($q) => $q->outstanding()],
+                'amount_paid',
             )
             ->get(['id', 'name', 'age', 'class', 'centre_id']);
 
         $children->each(function ($child) {
-            $child->unpaid = (float) ($child->unpaid_total ?? 0);
+            $child->unpaid = max(0, (float) ($child->unpaid_total ?? 0) - (float) ($child->paid_total ?? 0));
         });
 
         $attendance = Attendance::todayFor($children->pluck('id'));

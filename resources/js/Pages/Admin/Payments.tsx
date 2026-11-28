@@ -1,5 +1,5 @@
-import { router, useForm } from '@inertiajs/react';
-import { AlertTriangle, CalendarPlus, Pencil, Plus, Receipt, Search, Trash2 } from 'lucide-react';
+import { Link, router, useForm } from '@inertiajs/react';
+import { CalendarPlus, Eye, Plus, Receipt, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import ConfirmDialog from '@/Components/confirm-dialog';
@@ -12,7 +12,7 @@ import StatCard from '@/Components/stat-card';
 import StatusBadge from '@/Components/status-badge';
 import { Button } from '@/Components/ui/button';
 import { Card } from '@/Components/ui/card';
-import { FormField } from '@/Components/ui/form-field';
+import { FormField, FormGrid } from '@/Components/ui/form-field';
 import { Input } from '@/Components/ui/input';
 import {
     Select,
@@ -21,295 +21,224 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/Components/ui/select';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/Components/ui/table';
+import { formatDate } from '@/lib/date';
 import { useI18n } from '@/lib/i18n';
 import { useServerSearch } from '@/lib/hooks';
 import { useClassLabel as useClassLabelHook } from '@/lib/lists';
-import { formatMoney } from '@/lib/utils';
 import { adminBottomNav, adminNav } from '@/lib/navigation';
+import { formatMoney } from '@/lib/utils';
 import type { Paginator } from '@/types';
 import AppShell from '@/Layouts/app-shell';
 
-type PaymentRecord = {
+type Invoice = {
     id: number;
+    invoice_no: string | null;
+    billing_year: number;
+    billing_month: number;
     month: string;
     amount: string;
-    overtime_hours: string;
-    status: 'paid' | 'unpaid';
+    amount_paid: string;
+    balance: number;
+    status: 'draft' | 'unpaid' | 'partial' | 'paid' | 'void';
     paid_on: string | null;
     due_on: string | null;
     overdue: boolean;
+    items_count: number;
     student: { id: number; name: string; class: string };
 };
 
-type Props = {
-    records: Paginator<PaymentRecord>;
-    months: string[];
+export default function Payments({
+    records,
+    monthOptions,
+    classes,
+    students,
+    feeItems,
+    summary,
+    filters,
+    years,
+}: {
+    records: Paginator<Invoice>;
+    monthOptions: Array<{ value: number; label: string }>;
     classes: string[];
     students: Array<{ id: number; name: string; class: string }>;
-    fee: { monthly_fee: string; overtime_rate: string };
-    summary: {
-        collected_month: number;
-        outstanding: number;
-        unpaid_count: number;
-        current_month: string;
-    };
-    filters: { month: string; class: string; status: string; search: string };
-};
-
-
-export default function Payments({ records, months, classes, students, fee, summary, filters }: Props) {
+    feeItems: Array<{ id: number; name: string; default_amount: string; category: string }>;
+    summary: { billed: number; collected: number; outstanding: number; overdue_count: number; invoice_count: number };
+    filters: { year: number; month: number | null; class: string; status: string; search: string };
+    years: number[];
+}) {
     const { t } = useI18n();
     const classLabel = useClassLabelHook();
     const [open, setOpen] = useState(false);
-    const [genOpen, setGenOpen] = useState(false);
-    const [editTarget, setEditTarget] = useState<PaymentRecord | null>(null);
-    const [deleteTarget, setDeleteTarget] = useState<PaymentRecord | null>(null);
-
-    const rows = records.data;
+    const [deleteTarget, setDeleteTarget] = useState<Invoice | null>(null);
 
     const [search, setSearch] = useServerSearch(filters.search, (value) =>
-        router.get(
-            '/admin/payments',
-            { ...filters, search: value },
-            { preserveState: true, preserveScroll: true, replace: true },
-        ),
+        visit({ ...filters, search: value }),
     );
 
-    const addForm = useForm({ student_id: '', month: '', overtime_hours: '0' });
-    const genForm = useForm({ month: summary.current_month });
-    const editForm = useForm({ month: '', amount: '', overtime_hours: '0', due_on: '' });
+    const form = useForm({
+        student_id: '',
+        fee_item_id: '',
+        billing_year: String(filters.year),
+        billing_month: String(filters.month ?? new Date().getMonth() + 1),
+        due_on: '',
+        description: '',
+        amount: '',
+    });
+
+    const visit = (params: Record<string, string | number | null>) =>
+        router.get('/admin/payments', params, { preserveState: true, preserveScroll: true, replace: true });
 
     const submit = () =>
-        addForm.post(route('admin.payments.store'), {
+        form.post(route('admin.payments.store'), {
+            preserveScroll: true,
             onSuccess: () => {
                 setOpen(false);
-                addForm.reset();
+                form.reset();
             },
         });
 
-    const openEdit = (record: PaymentRecord) => {
-        setEditTarget(record);
-        editForm.setData({
-            month: record.month,
-            amount: String(record.amount),
-            overtime_hours: String(record.overtime_hours),
-            due_on: record.due_on ?? '',
-        });
-        editForm.clearErrors();
-    };
-
-    const submitEdit = () => {
-        if (!editTarget) {
-            return;
-        }
-
-        editForm.put(route('admin.payments.update', { record: editTarget.id }), {
-            preserveScroll: true,
-            onSuccess: () => setEditTarget(null),
-        });
-    };
-
-    const generate = () =>
-        genForm.post(route('admin.payments.generate'), {
-            preserveScroll: true,
-            onSuccess: () => setGenOpen(false),
-        });
-
-    const setStatus = (record: PaymentRecord, status: 'paid' | 'unpaid') =>
-        router.patch(
-            route('admin.payments.status', { record: record.id }),
-            { status },
-            { preserveScroll: true },
-        );
+    const markPaid = (invoice: Invoice) =>
+        router.patch(route('admin.payments.status', invoice.id), { status: 'paid' }, { preserveScroll: true });
 
     const confirmRemove = () => {
         if (!deleteTarget) {
             return;
         }
 
-        router.delete(route('admin.payments.destroy', { record: deleteTarget.id }), {
+        router.delete(route('admin.payments.destroy', deleteTarget.id), {
             preserveScroll: true,
             onFinish: () => setDeleteTarget(null),
         });
     };
 
-    const applyFilter = (key: 'month' | 'class' | 'status', value: string) =>
-        router.get(
-            '/admin/payments',
-            { ...filters, [key]: value === '__all' ? '' : value },
-            { preserveState: true, preserveScroll: true },
-        );
+    const statusVariant = (status: Invoice['status']) =>
+        status === 'paid' ? 'paid' : status === 'partial' ? 'pending' : status === 'void' ? 'rejected' : 'unpaid';
 
     return (
         <AppShell nav={adminNav} bottomNav={adminBottomNav} title={t('admin')}>
-            <PageHeader title={t('payments')} description={t('track_fees_desc')}>
-                <Button variant="outline" className="gap-1.5" onClick={() => setGenOpen(true)}>
-                    <CalendarPlus className="size-4" />
-                    {t('generate_fees')}
-                </Button>
+            <PageHeader title={t('invoices')} description={t('track_fees_desc')}>
+                <Link href={route('admin.billing-runs.index')}>
+                    <Button variant="outline" className="gap-1.5">
+                        <CalendarPlus className="size-4" />
+                        {t('finance.billing_runs')}
+                    </Button>
+                </Link>
                 <Button onClick={() => setOpen(true)} className="gap-1.5">
                     <Plus className="size-4" />
-                    {t('add')} {t('payment')}
+                    {t('finance.invoice')}
                 </Button>
             </PageHeader>
 
-            {/* Summary */}
-            <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <StatCard
-                    label={`${t('collected')} · ${summary.current_month}`}
-                    value={formatMoney(summary.collected_month)}
-                    icon={Receipt}
-                />
-                <StatCard
-                    label={t('outstanding_total')}
-                    value={formatMoney(summary.outstanding)}
-                    icon={Receipt}
-                />
-                <StatCard
-                    label={t('unpaid_records')}
-                    value={summary.unpaid_count}
-                    icon={Receipt}
-                />
+            <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <StatCard label={t('finance.billed')} value={formatMoney(summary.billed)} icon={Receipt} />
+                <StatCard label={t('finance.collected')} value={formatMoney(summary.collected)} icon={Receipt} />
+                <StatCard label={t('finance.outstanding')} value={formatMoney(summary.outstanding)} icon={Receipt} />
+                <StatCard label={t('finance.overdue')} value={summary.overdue_count} icon={Receipt} />
             </div>
 
             <Card className="overflow-hidden rounded-2xl border-0 shadow-sm">
-                <div className="flex flex-wrap items-center gap-3 border-b px-4 py-3">
-                    <Select value={filters.month || '__all'} onValueChange={(v) => applyFilter('month', v)}>
-                        <SelectTrigger className="w-44" aria-label={t('month')}>
-                            <SelectValue placeholder={t('month')} />
-                        </SelectTrigger>
+                <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3">
+                    <Select value={String(filters.year)} onValueChange={(value) => visit({ ...filters, year: value })}>
+                        <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                            {years.map((year) => (
+                                <SelectItem key={year} value={String(year)}>{year}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+
+                    <Select
+                        value={filters.month ? String(filters.month) : '__all'}
+                        onValueChange={(value) => visit({ ...filters, month: value === '__all' ? '' : value })}
+                    >
+                        <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
                         <SelectContent>
                             <SelectItem value="__all">{t('all_months')}</SelectItem>
-                            {months.map((m) => (
-                                <SelectItem key={m} value={m}>
-                                    {m}
-                                </SelectItem>
+                            {monthOptions.map((month) => (
+                                <SelectItem key={month.value} value={String(month.value)}>{month.label}</SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
-                    <Select value={filters.class || '__all'} onValueChange={(v) => applyFilter('class', v)}>
-                        <SelectTrigger className="w-44" aria-label={t('class')}>
-                            <SelectValue placeholder={t('class')} />
-                        </SelectTrigger>
+
+                    <Select
+                        value={filters.class || '__all'}
+                        onValueChange={(value) => visit({ ...filters, class: value === '__all' ? '' : value })}
+                    >
+                        <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
                         <SelectContent>
                             <SelectItem value="__all">{t('all_classes')}</SelectItem>
-                            {classes.map((c) => (
-                                <SelectItem key={c} value={c}>
-                                    {classLabel(c)}
-                                </SelectItem>
+                            {classes.map((value) => (
+                                <SelectItem key={value} value={value}>{classLabel(value)}</SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
-                    <Select value={filters.status || '__all'} onValueChange={(v) => applyFilter('status', v)}>
-                        <SelectTrigger className="w-40" aria-label={t('status')}>
-                            <SelectValue placeholder={t('status')} />
-                        </SelectTrigger>
+
+                    <Select
+                        value={filters.status || '__all'}
+                        onValueChange={(value) => visit({ ...filters, status: value === '__all' ? '' : value })}
+                    >
+                        <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
                         <SelectContent>
                             <SelectItem value="__all">{t('status_all')}</SelectItem>
-                            <SelectItem value="unpaid">{t('unpaid')}</SelectItem>
-                            <SelectItem value="paid">{t('paid')}</SelectItem>
+                            <SelectItem value="unpaid">{t('finance.unpaid')}</SelectItem>
+                            <SelectItem value="partial">{t('finance.partial')}</SelectItem>
+                            <SelectItem value="paid">{t('finance.paid')}</SelectItem>
+                            <SelectItem value="draft">{t('finance.draft')}</SelectItem>
+                            <SelectItem value="void">{t('finance.void')}</SelectItem>
                         </SelectContent>
                     </Select>
-                    <span className="ml-auto text-xs text-muted-foreground">
-                        {t('monthly_fee')}: RM {Number(fee.monthly_fee).toFixed(2)} ·{' '}
-                        {t('overtime_rate')}: RM {Number(fee.overtime_rate).toFixed(2)}/h
-                    </span>
-                    <div className="relative w-full min-w-56 sm:w-auto sm:flex-1">
-                        <Search
-                            aria-hidden="true"
-                            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                        />
+
+                    <div className="relative w-full min-w-48 flex-1 sm:w-auto">
+                        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder={t('search_students')}
-                            aria-label={t('search_students')}
                             className="pl-9"
                         />
                     </div>
                 </div>
 
-                {rows.length === 0 ? (
-                    <EmptyState
-                        icon={Receipt}
-                        title={t('payments_empty_title')}
-                        description={t('payments_empty_desc')}
-                    />
+                {records.data.length === 0 ? (
+                    <EmptyState icon={Receipt} title={t('finance.no_invoices')} />
                 ) : (
                     <>
-                        {/* Mobile cards */}
                         <div className="space-y-2 p-3 lg:hidden">
-                            {rows.map((record) => (
-                                <div key={record.id} className="rounded-xl border p-3">
+                            {records.data.map((invoice) => (
+                                <div key={invoice.id} className="rounded-xl border p-3">
                                     <div className="flex items-start justify-between gap-2">
-                                        <div className="min-w-0">
-                                            <p className="truncate font-medium">{record.student.name}</p>
+                                        <div>
+                                            <p className="font-medium">{invoice.student.name}</p>
                                             <p className="text-xs text-muted-foreground">
-                                                {classLabel(record.student.class)} · {record.month}
+                                                {classLabel(invoice.student.class)} · {invoice.month} {invoice.billing_year}
                                             </p>
-                                            <p className="text-sm font-semibold">
-                                                {formatMoney(record.amount)}
-                                                {Number(record.overtime_hours) > 0
-                                                    ? ` · ${Number(record.overtime_hours)}h OT`
-                                                    : ''}
+                                            <p className="text-sm font-semibold">RM {Number(invoice.amount).toFixed(2)}</p>
+                                            <p className="text-[11px] text-muted-foreground">
+                                                {t('finance.balance')}: RM {invoice.balance.toFixed(2)}
                                             </p>
-                                            {record.paid_on ? (
-                                                <p className="text-[11px] text-muted-foreground">
-                                                    {t('paid_on')}: {record.paid_on}
-                                                </p>
-                                            ) : record.due_on ? (
-                                                <p
-                                                    className={`text-[11px] ${
-                                                        record.overdue ? 'font-medium text-rose-600' : 'text-muted-foreground'
-                                                    }`}
-                                                >
-                                                    {t('due_on')}: {record.due_on}
-                                                    {record.overdue ? ` · ${t('overdue')}` : ''}
-                                                </p>
-                                            ) : null}
                                         </div>
-                                        <StatusBadge
-                                            status={record.status}
-                                            label={record.status === 'paid' ? t('paid') : t('unpaid')}
-                                        />
+                                        <StatusBadge status={statusVariant(invoice.status)} label={t(`finance.${invoice.status}`)} />
                                     </div>
-                                    <div className="mt-3 flex gap-2">
-                                        {record.status === 'paid' && (
+                                    <div className="mt-2 flex flex-wrap gap-1.5">
+                                        <Link href={route('admin.payments.show', invoice.id)}>
+                                            <Button size="sm" variant="outline" className="gap-1.5">
+                                                <Eye className="size-3.5" />
+                                                {t('view')}
+                                            </Button>
+                                        </Link>
+                                        {invoice.balance > 0 && !['draft', 'void'].includes(invoice.status) && (
+                                            <Button size="sm" variant="outline" onClick={() => markPaid(invoice)}>
+                                                {t('mark_paid')}
+                                            </Button>
+                                        )}
+                                        {['paid', 'partial'].includes(invoice.status) && (
                                             <IconButton asChild label={t('view_receipt')}>
-                                                <a
-                                                    href={route('admin.payments.receipt', { record: record.id })}
-                                                    className="gap-1"
-                                                >
+                                                <a href={route('admin.payments.receipt', invoice.id)}>
                                                     <Receipt className="size-4" />
                                                 </a>
                                             </IconButton>
                                         )}
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            className="flex-1"
-                                            onClick={() =>
-                                                setStatus(record, record.status === 'unpaid' ? 'paid' : 'unpaid')
-                                            }
-                                        >
-                                            {record.status === 'unpaid' ? t('mark_paid') : t('mark_unpaid')}
-                                        </Button>
-                                        <IconButton label={t('edit')} onClick={() => openEdit(record)}>
-                                            <Pencil className="size-4" />
-                                        </IconButton>
-                                        <IconButton
-                                            destructive
-                                            label={t('delete')}
-                                            onClick={() => setDeleteTarget(record)}
-                                        >
+                                        <IconButton destructive label={t('delete')} onClick={() => setDeleteTarget(invoice)}>
                                             <Trash2 className="size-4" />
                                         </IconButton>
                                     </div>
@@ -318,249 +247,135 @@ export default function Payments({ records, months, classes, students, fee, summ
                         </div>
 
                         <div className="hidden overflow-x-auto lg:block">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow className="bg-muted/40">
-                                        <TableHead>{t('student')}</TableHead>
-                                        <TableHead>{t('class')}</TableHead>
-                                        <TableHead>{t('month')}</TableHead>
-                                        <TableHead>{t('overtime')}</TableHead>
-                                        <TableHead>{t('amount')}</TableHead>
-                                        <TableHead>{t('status')}</TableHead>
-                                        <TableHead>{t('paid_on')}</TableHead>
-                                        <TableHead className="text-right">{t('actions')}</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {rows.map((record) => (
-                                        <TableRow key={record.id}>
-                                            <TableCell className="whitespace-nowrap font-medium">
-                                                {record.student.name}
-                                            </TableCell>
-                                            <TableCell className="whitespace-nowrap">{classLabel(record.student.class)}</TableCell>
-                                            <TableCell className="whitespace-nowrap">
-                                                {record.month}
-                                                {record.due_on && (
-                                                    <span
-                                                        className={`mt-0.5 flex items-center gap-1 text-[11px] ${
-                                                            record.overdue
-                                                                ? 'font-medium text-rose-600'
-                                                                : 'text-muted-foreground'
-                                                        }`}
-                                                    >
-                                                        {record.overdue && <AlertTriangle className="size-3" />}
-                                                        {t('due_on')} {record.due_on}
-                                                    </span>
+                            <table className="w-full text-sm">
+                                <thead className="bg-muted/40 text-left">
+                                    <tr>
+                                        <th className="px-4 py-2">{t('student')}</th>
+                                        <th className="px-4 py-2">{t('finance.invoice_no')}</th>
+                                        <th className="px-4 py-2">{t('finance.period')}</th>
+                                        <th className="px-4 py-2">{t('finance.total')}</th>
+                                        <th className="px-4 py-2">{t('finance.balance')}</th>
+                                        <th className="px-4 py-2">{t('status')}</th>
+                                        <th className="px-4 py-2">{t('finance.due')}</th>
+                                        <th className="px-4 py-2 text-right">{t('actions')}</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y">
+                                    {records.data.map((invoice) => (
+                                        <tr key={invoice.id}>
+                                            <td className="px-4 py-2 font-medium">{invoice.student.name}</td>
+                                            <td className="px-4 py-2 font-mono text-xs">{invoice.invoice_no}</td>
+                                            <td className="px-4 py-2">{invoice.month} {invoice.billing_year}</td>
+                                            <td className="px-4 py-2">RM {Number(invoice.amount).toFixed(2)}</td>
+                                            <td className="px-4 py-2">RM {invoice.balance.toFixed(2)}</td>
+                                            <td className="px-4 py-2">
+                                                <StatusBadge status={statusVariant(invoice.status)} label={t(`finance.${invoice.status}`)} />
+                                            </td>
+                                            <td className="px-4 py-2">
+                                                {invoice.due_on ? formatDate(invoice.due_on) : '—'}
+                                                {invoice.overdue && (
+                                                    <span className="ml-1 text-[11px] font-medium text-rose-600">{t('finance.overdue')}</span>
                                                 )}
-                                            </TableCell>
-                                            <TableCell>{Number(record.overtime_hours)}h</TableCell>
-                                            <TableCell className="whitespace-nowrap">
-                                                {formatMoney(record.amount)}
-                                            </TableCell>
-                                            <TableCell>
-                                                <StatusBadge
-                                                    status={record.status}
-                                                    label={record.status === 'paid' ? t('paid') : t('unpaid')}
-                                                />
-                                            </TableCell>
-                                            <TableCell className="whitespace-nowrap">{record.paid_on ?? '—'}</TableCell>
-                                            <TableCell className="whitespace-nowrap text-right">
-                                                {record.status === 'paid' && (
+                                            </td>
+                                            <td className="px-4 py-2 text-right">
+                                                <Link href={route('admin.payments.show', invoice.id)}>
+                                                    <IconButton label={t('view')}>
+                                                        <Eye className="size-4" />
+                                                    </IconButton>
+                                                </Link>
+                                                {invoice.balance > 0 && !['draft', 'void'].includes(invoice.status) && (
+                                                    <Button size="sm" variant="outline" className="ml-1" onClick={() => markPaid(invoice)}>
+                                                        {t('mark_paid')}
+                                                    </Button>
+                                                )}
+                                                {['paid', 'partial'].includes(invoice.status) && (
                                                     <IconButton asChild label={t('view_receipt')}>
-                                                        <a
-                                                            href={route('admin.payments.receipt', {
-                                                                record: record.id,
-                                                            })}
-                                                        >
+                                                        <a href={route('admin.payments.receipt', invoice.id)}>
                                                             <Receipt className="size-4" />
                                                         </a>
                                                     </IconButton>
                                                 )}
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    className="mr-1"
-                                                    onClick={() =>
-                                                        setStatus(
-                                                            record,
-                                                            record.status === 'unpaid' ? 'paid' : 'unpaid',
-                                                        )
-                                                    }
-                                                >
-                                                    {record.status === 'unpaid' ? t('mark_paid') : t('mark_unpaid')}
-                                                </Button>
-                                                <IconButton
-                                                    label={t('edit')}
-                                                    className="mr-1"
-                                                    onClick={() => openEdit(record)}
-                                                >
-                                                    <Pencil className="size-4" />
-                                                </IconButton>
-                                                <IconButton
-                                                    destructive
-                                                    label={t('delete')}
-                                                    onClick={() => setDeleteTarget(record)}
-                                                >
+                                                <IconButton destructive label={t('delete')} onClick={() => setDeleteTarget(invoice)}>
                                                     <Trash2 className="size-4" />
                                                 </IconButton>
-                                            </TableCell>
-                                        </TableRow>
+                                            </td>
+                                        </tr>
                                     ))}
-                                </TableBody>
-                            </Table>
+                                </tbody>
+                            </table>
                         </div>
 
-                        <Pagination
-                            links={records.links}
-                            from={records.from}
-                            to={records.to}
-                            total={records.total}
-                        />
+                        <Pagination links={records.links} from={records.from} to={records.to} total={records.total} />
                     </>
                 )}
             </Card>
 
-            {/* Add payment */}
             <FormDialog
                 open={open}
                 onOpenChange={setOpen}
-                title={`${t('add')} ${t('payment')}`}
+                title={t('finance.invoice')}
                 onSubmit={submit}
                 submitLabel={t('create')}
-                processing={addForm.processing}
-                maxWidth="max-w-lg"
+                processing={form.processing}
             >
-                <FormField label={t('student')} error={addForm.errors.student_id}>
+                <FormField label={t('student')} error={form.errors.student_id}>
+                    <Select value={form.data.student_id} onValueChange={(value) => form.setData('student_id', value)}>
+                        <SelectTrigger><SelectValue placeholder={t('select_student')} /></SelectTrigger>
+                        <SelectContent>
+                            {students.map((student) => (
+                                <SelectItem key={student.id} value={String(student.id)}>
+                                    {student.name} · {classLabel(student.class)}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </FormField>
+                <FormField label={t('finance.fee_item')} error={form.errors.fee_item_id}>
                     <Select
-                        value={addForm.data.student_id}
-                        onValueChange={(v) => addForm.setData('student_id', v)}
+                        value={form.data.fee_item_id || '__none'}
+                        onValueChange={(value) => {
+                            const item = feeItems.find((entry) => String(entry.id) === value);
+                            form.setData({
+                                ...form.data,
+                                fee_item_id: value === '__none' ? '' : value,
+                                description: item?.name ?? '',
+                                amount: '',
+                            });
+                        }}
                     >
-                        <SelectTrigger>
-                            <SelectValue placeholder={t('select_student')} />
-                        </SelectTrigger>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
                         <SelectContent>
-                            {students.map((s) => (
-                                <SelectItem key={s.id} value={s.id.toString()}>
-                                    {s.name} · {classLabel(s.class)}
-                                </SelectItem>
+                            <SelectItem value="__none">{t('monthly_fee')}</SelectItem>
+                            {feeItems.map((item) => (
+                                <SelectItem key={item.id} value={String(item.id)}>{item.name}</SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
                 </FormField>
-
-                <FormField label={t('month')} error={addForm.errors.month}>
-                    <Select value={addForm.data.month} onValueChange={(v) => addForm.setData('month', v)}>
-                        <SelectTrigger>
-                            <SelectValue placeholder={t('month')} />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {months.map((m) => (
-                                <SelectItem key={m} value={m}>
-                                    {m}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </FormField>
-
-                <FormField label={t('overtime')} error={addForm.errors.overtime_hours}>
-                    <Input
-                        type="number"
-                        min="0"
-                        step="0.5"
-                        value={addForm.data.overtime_hours}
-                        onChange={(e) => addForm.setData('overtime_hours', e.target.value)}
-                    />
-                </FormField>
-            </FormDialog>
-
-            {/* Edit payment */}
-            <FormDialog
-                open={editTarget !== null}
-                onOpenChange={(v) => !v && setEditTarget(null)}
-                title={`${t('edit')} ${t('payment')}`}
-                description={editTarget?.student.name}
-                onSubmit={submitEdit}
-                submitLabel={t('save')}
-                processing={editForm.processing}
-                maxWidth="max-w-lg"
-            >
-                <FormField label={t('month')} error={editForm.errors.month}>
-                    <Select value={editForm.data.month} onValueChange={(v) => editForm.setData('month', v)}>
-                        <SelectTrigger>
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {months.map((m) => (
-                                <SelectItem key={m} value={m}>
-                                    {m}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </FormField>
-
-                <FormField label={`${t('amount')} (RM)`} error={editForm.errors.amount}>
-                    <Input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={editForm.data.amount}
-                        onChange={(e) => editForm.setData('amount', e.target.value)}
-                    />
-                </FormField>
-
-                <FormField label={t('overtime')} error={editForm.errors.overtime_hours}>
-                    <Input
-                        type="number"
-                        min="0"
-                        step="0.5"
-                        value={editForm.data.overtime_hours}
-                        onChange={(e) => editForm.setData('overtime_hours', e.target.value)}
-                    />
-                </FormField>
-
-                <FormField label={t('due_on')} error={editForm.errors.due_on}>
-                    <Input
-                        type="date"
-                        value={editForm.data.due_on}
-                        onChange={(e) => editForm.setData('due_on', e.target.value)}
-                    />
-                </FormField>
-            </FormDialog>
-
-            {/* Generate monthly fees */}
-            <FormDialog
-                open={genOpen}
-                onOpenChange={setGenOpen}
-                title={t('generate_fees')}
-                description={t('generate_fees_desc').replace(':month', genForm.data.month)}
-                onSubmit={generate}
-                submitLabel={t('generate')}
-                processing={genForm.processing}
-                maxWidth="max-w-lg"
-            >
-                <FormField label={t('month')}>
-                    <Select value={genForm.data.month} onValueChange={(v) => genForm.setData('month', v)}>
-                        <SelectTrigger>
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {months.map((m) => (
-                                <SelectItem key={m} value={m}>
-                                    {m}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </FormField>
+                <FormGrid>
+                    <FormField label={t('finance.billing_year')} error={form.errors.billing_year}>
+                        <Input type="number" value={form.data.billing_year} onChange={(e) => form.setData('billing_year', e.target.value)} />
+                    </FormField>
+                    <FormField label={t('finance.billing_month')} error={form.errors.billing_month}>
+                        <Input type="number" min="1" max="12" value={form.data.billing_month} onChange={(e) => form.setData('billing_month', e.target.value)} />
+                    </FormField>
+                    <FormField label={t('finance.due')} error={form.errors.due_on}>
+                        <Input type="date" value={form.data.due_on} onChange={(e) => form.setData('due_on', e.target.value)} />
+                    </FormField>
+                    <FormField label={`${t('amount')} (RM)`} error={form.errors.amount}>
+                        <Input type="number" step="0.01" min="0" value={form.data.amount} onChange={(e) => form.setData('amount', e.target.value)} />
+                    </FormField>
+                    <FormField label={t('description')} error={form.errors.description} className="sm:col-span-2">
+                        <Input value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} />
+                    </FormField>
+                </FormGrid>
             </FormDialog>
 
             <ConfirmDialog
                 open={deleteTarget !== null}
-                onOpenChange={(v) => !v && setDeleteTarget(null)}
-                title={`${t('delete')} ${deleteTarget?.month ?? ''} ${t('payment').toLowerCase()}?`}
-                description={t('cannot_be_undone')}
+                onOpenChange={(open) => !open && setDeleteTarget(null)}
+                title={t('delete')}
+                description={`${deleteTarget?.student.name ?? ''} · ${deleteTarget?.month ?? ''}`}
                 confirmLabel={t('delete')}
                 onConfirm={confirmRemove}
             />

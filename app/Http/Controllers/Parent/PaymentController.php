@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Parent;
 
 use App\Http\Controllers\Controller;
+use App\Models\FinancialRecord;
 use App\Models\Payment;
+use App\Services\Finance\PaymentService;
 use App\Services\Payments\PaymentCompletionService;
 use App\Services\Payments\StripeCheckoutService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -18,33 +20,30 @@ class PaymentController extends Controller
     public function __construct(
         private StripeCheckoutService $checkout,
         private PaymentCompletionService $completion,
+        private PaymentService $payments,
     ) {}
 
     public function checkout(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'student_id' => ['required', 'integer', 'exists:students,id'],
+            'invoice_ids' => ['nullable', 'array'],
+            'invoice_ids.*' => ['integer', 'exists:financial_records,id'],
+            'student_id' => ['nullable', 'integer', 'exists:students,id'],
             'record_ids' => ['nullable', 'array'],
             'record_ids.*' => ['integer', 'exists:financial_records,id'],
         ]);
 
-        $student = $request->user()
-            ->students()
-            ->with('financialRecords')
-            ->whereKey($validated['student_id'])
-            ->firstOrFail();
+        $invoiceIds = $validated['invoice_ids'] ?? $validated['record_ids'] ?? [];
 
-        $unpaid = $student->financialRecords->where('status', 'unpaid');
-
-        // Pay only the selected months when the parent chose them.
-        if (! empty($validated['record_ids'])) {
-            $unpaid = $unpaid->whereIn('id', $validated['record_ids']);
+        if ($invoiceIds === [] && ! empty($validated['student_id'])) {
+            $invoiceIds = FinancialRecord::query()
+                ->where('student_id', $validated['student_id'])
+                ->outstanding()
+                ->pluck('id')
+                ->all();
         }
 
-        $amount = $unpaid->sum('amount');
-        $coveredIds = $unpaid->pluck('id')->values()->all();
-
-        if ($amount <= 0) {
+        if ($invoiceIds === []) {
             return back()->with('error', __('payments.nothing_due'));
         }
 
@@ -52,21 +51,18 @@ class PaymentController extends Controller
             return back()->with('error', __('payments.unavailable'));
         }
 
-        $payment = Payment::create([
-            'user_id' => $request->user()->id,
-            'student_id' => $student->id,
-            'amount' => $amount,
-            'financial_record_ids' => $coveredIds,
-            'status' => 'pending',
-        ]);
-
         try {
-            $session = $this->checkout->createSession($payment, $request->user(), $student);
+            $payment = $this->payments->createPending($request->user(), $invoiceIds);
+
+            $session = $this->checkout->createSession($payment, $request->user());
 
             return Redirect::away($session['url']);
         } catch (\Throwable $e) {
             report($e);
-            $payment->delete();
+
+            if (isset($payment)) {
+                $payment->delete();
+            }
 
             return back()->with('error', __('payments.failed'));
         }
@@ -76,15 +72,32 @@ class PaymentController extends Controller
     {
         abort_unless($payment->user_id === auth()->id(), 403);
 
-        // Local fallback: without a Stripe webhook configured (e.g. in dev),
-        // confirm the session directly so the flow still completes.
-        if ($payment->status === 'pending' && $this->checkout->isConfigured() && $this->checkout->isSessionPaid($payment)) {
+        if ($payment->status === Payment::STATUS_PENDING && $this->checkout->isConfigured() && $this->checkout->isSessionPaid($payment)) {
             $this->completion->complete($payment);
         }
 
+        $payment = $payment->fresh(['allocations.invoice.student', 'refunds', 'student']);
+
         return Inertia::render('Parent/PaymentSuccess', [
-            'payment' => $payment,
-            'records' => $this->completion->coveredRecords($payment),
+            'payment' => [
+                'id' => $payment->id,
+                'payment_no' => $payment->payment_no,
+                'amount' => (float) $payment->amount,
+                'net_amount' => $payment->net_amount,
+                'status' => $payment->status,
+                'method' => $payment->method,
+                'paid_at' => $payment->paid_at?->toIso8601String(),
+                'student' => $payment->student?->only(['id', 'name']),
+            ],
+            'records' => $this->completion->coveredRecords($payment)->map(fn (FinancialRecord $record) => [
+                'id' => $record->id,
+                'invoice_no' => $record->invoice_no,
+                'month' => $record->month,
+                'year' => $record->billing_year,
+                'amount' => (float) $record->amount,
+                'paid_on' => $record->paid_on?->toDateString(),
+                'student' => $record->student?->name,
+            ])->values(),
         ]);
     }
 
@@ -92,9 +105,11 @@ class PaymentController extends Controller
     {
         abort_unless($payment->user_id === auth()->id(), 403);
 
-        if ($payment->status !== 'paid') {
+        if (! $payment->isPaid()) {
             return back()->with('error', __('payments.not_paid'));
         }
+
+        $payment->load(['user', 'student', 'allocations.invoice.student']);
 
         $pdf = Pdf::loadView('pdf.receipt', [
             'payment' => $payment,
@@ -102,6 +117,6 @@ class PaymentController extends Controller
             'issuedAt' => now(),
         ]);
 
-        return $pdf->download('resit-ppak-uthm-'.$payment->id.'.pdf');
+        return $pdf->download('receipt-'.$payment->payment_no.'.pdf');
     }
 }

@@ -103,9 +103,12 @@ type Page = PageProps<{
     progress: Progress[];
     payments: Array<{
         id: number;
+        invoice_no: string | null;
+        billing_year: number;
         month: string;
         amount: string;
-        status: 'paid' | 'unpaid';
+        amount_paid: string;
+        status: string;
         paid_on: string | null;
     }>;
     absences: Absence[];
@@ -140,7 +143,7 @@ export default function AdminStudent() {
         <AppShell nav={adminNav} bottomNav={adminBottomNav} title={t('admin')}>
             <PageHeader
                 title={student.name}
-                description={`${student.class}${student.age ? ` Â· ${student.age}` : ''}`}
+                description={`${student.class}${student.age ? ` · ${student.age}` : ''}`}
             >
                 <Link href="/admin/students">
                     <Button variant="outline" className="gap-1.5">
@@ -225,8 +228,8 @@ export default function AdminStudent() {
                                         <div className="min-w-0">
                                             <p className="truncate text-xs font-medium">{formatDate(row.date)}</p>
                                             <p className="text-[11px] text-muted-foreground">
-                                                {t('arrived_at')}: {row.arrived_at ?? 'â€”'} Â·{' '}
-                                                {t('departed_at')}: {row.departed_at ?? 'â€”'}
+                                                {t('arrived_at')}: {row.arrived_at ?? '—'} ·{' '}
+                                                {t('departed_at')}: {row.departed_at ?? '—'}
                                             </p>
                                             {row.photo_override && (
                                                 <p className="text-[11px] text-amber-700">
@@ -270,11 +273,11 @@ export default function AdminStudent() {
                                 >
                                     <div className="min-w-0">
                                         <p className="text-xs font-medium">
-                                            {formatDate(a.start_date)} â†’ {formatDate(a.end_date)}
+                                            {formatDate(a.start_date)} → {formatDate(a.end_date)}
                                         </p>
                                         <p className="text-[11px] text-muted-foreground">
-                                            {t(a.type, a.type)} Â· {a.days} {t('absence_days')}
-                                            {a.reason ? ` Â· ${a.reason}` : ''}
+                                            {t(a.type, a.type)} · {a.days} {t('absence_days')}
+                                            {a.reason ? ` · ${a.reason}` : ''}
                                         </p>
                                         {a.attachments.length > 0 && (
                                             <div className="mt-1 flex flex-wrap gap-2">
@@ -323,12 +326,12 @@ export default function AdminStudent() {
                                 >
                                     <div className="min-w-0">
                                         <p className="text-xs font-medium">
-                                            {formatDate(m.date)} Â· {m.medicine}
+                                            {formatDate(m.date)} · {m.medicine}
                                             {m.dosage ? ` (${m.dosage})` : ''}
                                         </p>
                                         <p className="text-[11px] text-muted-foreground">
                                             {m.time_due ? `${t('time_due')}: ${m.time_due}` : ''}
-                                            {m.given_by ? ` Â· ${t('recorded_by')}: ${m.given_by}` : ''}
+                                            {m.given_by ? ` · ${t('recorded_by')}: ${m.given_by}` : ''}
                                             {m.given_at ? ` @ ${m.given_at}` : ''}
                                         </p>
                                         {(m.notes || m.administered_note) && (
@@ -369,13 +372,13 @@ export default function AdminStudent() {
                                     <span className="font-medium">{formatDate(g.date)}</span>
                                     <span className="flex flex-wrap items-center gap-3 text-muted-foreground">
                                         <span>
-                                            {t('height_cm')}: {g.height_cm ?? 'â€”'}
+                                            {t('height_cm')}: {g.height_cm ?? '—'}
                                         </span>
                                         <span>
-                                            {t('weight_kg')}: {g.weight_kg ?? 'â€”'}
+                                            {t('weight_kg')}: {g.weight_kg ?? '—'}
                                         </span>
                                         <span className="font-medium text-foreground">
-                                            {t('bmi')}: {g.bmi ?? 'â€”'}
+                                            {t('bmi')}: {g.bmi ?? '—'}
                                         </span>
                                     </span>
                                 </div>
@@ -414,7 +417,7 @@ export default function AdminStudent() {
                                         </span>
                                     </div>
                                     <p className="mt-1.5 text-[11px] text-muted-foreground">
-                                        {t('permata_activity')}: {listLabel(lists, 'progress_permata', p.permata_activity)} Â·{' '}
+                                        {t('permata_activity')}: {listLabel(lists, 'progress_permata', p.permata_activity)} ·{' '}
                                         {t('free_activity')}: {listLabel(lists, 'progress_free', p.free_activity)}
                                     </p>
                                     {p.photo && (
@@ -487,21 +490,36 @@ export default function AdminStudent() {
                         <p className="py-6 text-center text-sm text-muted-foreground">{t('no_data')}</p>
                     ) : (
                         <div className="space-y-1.5">
-                            {payments.map((p) => (
-                                <div
-                                    key={p.id}
-                                    className="flex items-center justify-between rounded-xl bg-muted/50 px-3 py-2 text-xs"
-                                >
-                                    <span className="font-medium">{p.month}</span>
-                                    <span className="flex items-center gap-2">
-                                        <span>RM {Number(p.amount).toFixed(2)}</span>
-                                        <StatusBadge
-                                            status={p.status}
-                                            label={p.status === 'paid' ? t('paid') : t('unpaid')}
-                                        />
-                                    </span>
-                                </div>
-                            ))}
+                            {payments.map((p) => {
+                                const balance = Math.max(0, Number(p.amount) - Number(p.amount_paid));
+
+                                return (
+                                    <Link
+                                        key={p.id}
+                                        href={route('admin.payments.show', p.id)}
+                                        className="flex items-center justify-between rounded-xl bg-muted/50 px-3 py-2 text-xs transition-colors hover:bg-muted"
+                                    >
+                                        <span className="min-w-0">
+                                            <span className="block font-medium">{p.month} {p.billing_year}</span>
+                                            <span className="block text-[10px] text-muted-foreground">{p.invoice_no}</span>
+                                        </span>
+                                        <span className="flex items-center gap-2">
+                                            <span className="text-right">
+                                                <span className="block">RM {Number(p.amount).toFixed(2)}</span>
+                                                {balance > 0 && (
+                                                    <span className="block text-[10px] text-amber-700">
+                                                        {t('finance.balance')} RM {balance.toFixed(2)}
+                                                    </span>
+                                                )}
+                                            </span>
+                                            <StatusBadge
+                                                status={p.status === 'paid' ? 'paid' : p.status === 'partial' ? 'pending' : p.status === 'void' ? 'rejected' : 'unpaid'}
+                                                label={t(`finance.${p.status}`)}
+                                            />
+                                        </span>
+                                    </Link>
+                                );
+                            })}
                         </div>
                     )}
                 </CardContent>

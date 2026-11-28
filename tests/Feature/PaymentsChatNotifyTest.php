@@ -36,7 +36,7 @@ test('parent checkout creates a pending payment and redirects to stripe', functi
             return true;
         }
 
-        public function createSession(Payment $payment, User $parent, Student $student): array
+        public function createSession(Payment $payment, User $parent, ?Student $student = null): array
         {
             return ['id' => 'cs_test_abc', 'url' => 'https://checkout.stripe.test'];
         }

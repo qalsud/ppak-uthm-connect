@@ -12,6 +12,7 @@ use App\Models\Centre;
 use App\Models\Conversation;
 use App\Models\DailyActivity;
 use App\Models\EmergencyContact;
+use App\Models\FeeItem;
 use App\Models\FeeSetting;
 use App\Models\FinancialRecord;
 use App\Models\GrowthRecord;
@@ -19,6 +20,7 @@ use App\Models\Guardian;
 use App\Models\MedicationRequest;
 use App\Models\Memo;
 use App\Models\Message;
+use App\Models\Payment;
 use App\Models\ProgressRecord;
 use App\Models\Student;
 use App\Models\User;
@@ -39,6 +41,28 @@ class DatabaseSeeder extends Seeder
 
         // ---- Pricing -------------------------------------------------------
         FeeSetting::create(['monthly_fee' => 310.00, 'overtime_rate' => 6.00, 'is_active' => true]);
+
+        FeeItem::query()
+            ->where('category', 'tuition')
+            ->where('default_amount', 0)
+            ->update(['default_amount' => 310.00]);
+
+        foreach ([
+            ['name' => 'Yuran Buku', 'category' => 'books', 'amount' => 80.00, 'sort' => 10],
+            ['name' => 'Yuran Baju', 'category' => 'uniform', 'amount' => 120.00, 'sort' => 20],
+            ['name' => 'Yuran Kelab', 'category' => 'club', 'amount' => 30.00, 'sort' => 30],
+        ] as $catalogue) {
+            FeeItem::firstOrCreate(
+                ['name' => $catalogue['name']],
+                [
+                    'category' => $catalogue['category'],
+                    'default_amount' => $catalogue['amount'],
+                    'is_recurring' => true,
+                    'is_active' => true,
+                    'sort_order' => $catalogue['sort'],
+                ],
+            );
+        }
 
         // ---- Admin ---------------------------------------------------------
         $admin = User::create([
@@ -345,6 +369,60 @@ class DatabaseSeeder extends Seeder
             'amount' => 290.00,
             'status' => 'unpaid',
         ]);
+
+        // Give legacy/demo fee records a visible line item so the itemised
+        // invoice and receipt screens have something to show on a fresh seed.
+        $defaultFeeItem = FeeItem::query()->active()->where('category', 'tuition')->orderBy('sort_order')->first();
+
+        FinancialRecord::query()->whereDoesntHave('items')->get()->each(function (FinancialRecord $record) use ($defaultFeeItem) {
+            $record->items()->create([
+                'fee_item_id' => $defaultFeeItem?->id,
+                'kind' => 'charge',
+                'source' => 'migrated',
+                'description' => $defaultFeeItem?->name ?? __('monthly_fee'),
+                'category' => 'tuition',
+                'quantity' => 1,
+                'unit_amount' => (float) $record->amount,
+                'total' => (float) $record->amount,
+            ]);
+
+            $record->forceFill([
+                'subtotal' => $record->amount,
+                'discount_total' => 0,
+            ])->saveQuietly();
+        });
+
+        // Give the demo parent a real payment ledger for the already-paid
+        // invoices, so payment history, receipts and the admin ledger all have
+        // representative data on a fresh seed.
+        FinancialRecord::query()
+            ->where('status', FinancialRecord::STATUS_PAID)
+            ->whereDoesntHave('allocations')
+            ->with('student.parent')
+            ->get()
+            ->each(function (FinancialRecord $record, int $index) {
+                $parent = $record->student?->parent;
+
+                if (! $parent) {
+                    return;
+                }
+
+                $payment = Payment::create([
+                    'user_id' => $parent->id,
+                    'student_id' => $record->student_id,
+                    'amount' => (float) $record->amount,
+                    'method' => $index % 2 === 0 ? 'cash' : 'bank_transfer',
+                    'reference' => 'DEMO-'.str_pad((string) $record->id, 4, '0', STR_PAD_LEFT),
+                    'status' => Payment::STATUS_PAID,
+                    'paid_at' => $record->paid_on?->copy()->setTime(9, 0) ?? now(),
+                    'financial_record_ids' => [$record->id],
+                ]);
+
+                $payment->allocations()->create([
+                    'financial_record_id' => $record->id,
+                    'amount' => (float) $record->amount,
+                ]);
+            });
 
         // ---- Today/yesterday records for the demo child --------------------
         DailyActivity::create([

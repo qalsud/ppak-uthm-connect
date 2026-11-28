@@ -62,14 +62,16 @@ type Page = PageProps<{
     classDistribution: Array<{ label: string; value: number }>;
     recentPayments: Array<{
         id: number;
+        payment_no: string | null;
         student: string;
-        month: string;
         amount: number;
         status: string;
-        paid_on: string | null;
+        method: string;
+        paid_at: string | null;
     }>;
     tiles: {
         unpaid_month: string;
+        unpaid_month_number: number;
         unpaid_count: number;
         unpaid_amount: number;
         students_active: number;
@@ -177,7 +179,7 @@ export default function AdminDashboard() {
 
             {/* Actionable tiles */}
             <div className="mb-6 grid gap-3 sm:grid-cols-2">
-                <Link href={`/admin/payments?month=${encodeURIComponent(tiles.unpaid_month)}&status=unpaid`}>
+                <Link href={`/admin/payments?month=${tiles.unpaid_month_number}&status=unpaid`}>
                     <Card className="rounded-2xl border-0 shadow-sm transition-colors hover:bg-muted/40">
                         <CardContent className="flex items-center justify-between pt-5">
                             <div>
@@ -307,7 +309,7 @@ export default function AdminDashboard() {
             <Card className="rounded-2xl border-0 shadow-sm">
                 <CardHeader className="flex-row items-center justify-between pb-2">
                     <CardTitle className="text-base">{t('recent_payments')}</CardTitle>
-                    <Link href="/admin/payments" className="text-sm font-medium text-primary">
+                    <Link href="/admin/transactions" className="text-sm font-medium text-primary">
                         {t('view_all')}
                     </Link>
                 </CardHeader>
@@ -327,12 +329,12 @@ export default function AdminDashboard() {
                                     <div>
                                         <p className="text-sm font-medium">{p.student}</p>
                                         <p className="text-[11px] text-muted-foreground">
-                                            {p.month} · RM {p.amount.toFixed(2)}
+                                            {p.payment_no} · {t(`finance.methods.${p.method}`)} · RM {p.amount.toFixed(2)}
                                         </p>
                                     </div>
                                     <StatusBadge
-                                        status={p.status === 'paid' ? 'paid' : 'unpaid'}
-                                        label={p.status}
+                                        status={p.status === 'paid' || p.status === 'partially_refunded' ? 'paid' : p.status === 'pending' ? 'pending' : 'neutral'}
+                                        label={t(`finance.${p.status}`)}
                                     />
                                 </div>
                             ))
@@ -344,9 +346,10 @@ export default function AdminDashboard() {
                         <Table>
                             <TableHeader>
                                 <TableRow className="bg-muted/40">
+                                    <TableHead>{t('finance.payment_no')}</TableHead>
                                     <TableHead>{t('student')}</TableHead>
-                                    <TableHead>{t('month')}</TableHead>
                                     <TableHead>{t('amount')}</TableHead>
+                                    <TableHead>{t('finance.payment_method')}</TableHead>
                                     <TableHead>{t('status')}</TableHead>
                                     <TableHead>{t('paid_on')}</TableHead>
                                 </TableRow>
@@ -355,15 +358,16 @@ export default function AdminDashboard() {
                                 {recentPayments.map((p) => (
                                     <TableRow key={p.id}>
                                         <TableCell className="font-medium">{p.student}</TableCell>
-                                        <TableCell>{p.month}</TableCell>
+                                        <TableCell className="font-mono text-xs">{p.payment_no}</TableCell>
                                         <TableCell>RM {p.amount.toFixed(2)}</TableCell>
+                                        <TableCell>{t(`finance.methods.${p.method}`)}</TableCell>
                                         <TableCell>
                                             <StatusBadge
-                                                status={p.status === 'paid' ? 'paid' : 'unpaid'}
-                                                label={p.status === 'paid' ? t('paid') : t('unpaid')}
+                                                status={p.status === 'paid' || p.status === 'partially_refunded' ? 'paid' : p.status === 'pending' ? 'pending' : 'neutral'}
+                                                label={t(`finance.${p.status}`)}
                                             />
                                         </TableCell>
-                                        <TableCell>{p.paid_on ?? '—'}</TableCell>
+                                        <TableCell>{p.paid_at ?? '—'}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>

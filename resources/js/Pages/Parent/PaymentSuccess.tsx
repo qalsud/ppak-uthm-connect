@@ -18,13 +18,24 @@ import AppShell from '@/Layouts/app-shell';
 
 type Payment = {
     id: number;
-    amount: string;
-    status: 'pending' | 'paid';
+    payment_no: string | null;
+    amount: number;
+    net_amount: number;
+    status: string;
+    method: string;
     paid_at: string | null;
-    student: { name: string };
+    student: { id: number; name: string } | null;
 };
 
-type Record = { id: number; month: string; amount: string; paid_on: string | null };
+type Record = {
+    id: number;
+    invoice_no: string | null;
+    month: string;
+    year: number;
+    amount: number;
+    paid_on: string | null;
+    student: string | null;
+};
 
 export default function PaymentSuccess({
     payment,
@@ -34,7 +45,7 @@ export default function PaymentSuccess({
     records: Record[];
 }) {
     const { t } = useI18n();
-    const paid = payment.status === 'paid';
+    const paid = ['paid', 'partially_refunded', 'refunded'].includes(payment.status);
 
     return (
         <AppShell nav={parentNav} bottomNav={parentBottomNav} title={t('parent')}>
@@ -50,17 +61,27 @@ export default function PaymentSuccess({
                     </CardHeader>
                     <CardContent className="space-y-3 text-sm">
                         <div className="flex justify-between">
-                            <span className="text-muted-foreground">{t('student')}</span>
-                            <span className="font-medium">{payment.student.name}</span>
+                            <span className="text-muted-foreground">{t('finance.payment_no')}</span>
+                            <span className="font-medium">{payment.payment_no}</span>
                         </div>
+                        {payment.student && (
+                            <div className="flex justify-between">
+                                <span className="text-muted-foreground">{t('student')}</span>
+                                <span className="font-medium">{payment.student.name}</span>
+                            </div>
+                        )}
                         <div className="flex justify-between">
                             <span className="text-muted-foreground">{t('amount')}</span>
                             <span className="font-bold">RM {Number(payment.amount).toFixed(2)}</span>
                         </div>
                         <div className="flex justify-between">
+                            <span className="text-muted-foreground">{t('finance.payment_method')}</span>
+                            <span>{t(`finance.methods.${payment.method}`)}</span>
+                        </div>
+                        <div className="flex justify-between">
                             <span className="text-muted-foreground">{t('status')}</span>
                             <Badge variant={paid ? 'default' : 'secondary'} className={paid ? 'bg-emerald-600' : ''}>
-                                {paid ? t('paid') : t('pending')}
+                                {t(`finance.${payment.status}`)}
                             </Badge>
                         </div>
                         {payment.paid_at && (
@@ -89,25 +110,27 @@ export default function PaymentSuccess({
                 {records.length > 0 && (
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">{t('financials')}</CardTitle>
+                            <CardTitle className="text-base">{t('finance.invoices')}</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <Table>
                                 <TableHeader>
                                     <TableRow>
-                                        <TableHead>{t('month')}</TableHead>
+                                        <TableHead>{t('finance.invoice_no')}</TableHead>
+                                        <TableHead>{t('finance.period')}</TableHead>
+                                        <TableHead>{t('student')}</TableHead>
                                         <TableHead>{t('amount')}</TableHead>
                                         <TableHead>{t('payments.paid_on')}</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
-                                    {records.map((r) => (
-                                        <TableRow key={r.id}>
-                                            <TableCell>{r.month}</TableCell>
-                                            <TableCell>RM {Number(r.amount).toFixed(2)}</TableCell>
-                                            <TableCell>
-                                                {r.paid_on ? formatDate(r.paid_on) : '—'}
-                                            </TableCell>
+                                    {records.map((record) => (
+                                        <TableRow key={record.id}>
+                                            <TableCell className="font-mono text-xs">{record.invoice_no}</TableCell>
+                                            <TableCell>{record.month} {record.year}</TableCell>
+                                            <TableCell>{record.student}</TableCell>
+                                            <TableCell>RM {Number(record.amount).toFixed(2)}</TableCell>
+                                            <TableCell>{record.paid_on ? formatDate(record.paid_on) : '—'}</TableCell>
                                         </TableRow>
                                     ))}
                                 </TableBody>

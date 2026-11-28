@@ -1,4 +1,4 @@
-import { router, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 import { Calculator, History, Save, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -85,7 +85,14 @@ export default function Fees({ feeSettings, centres, activeCentreId, current }: 
 
     return (
         <AppShell nav={adminNav} bottomNav={adminBottomNav} title={t('admin')}>
-            <PageHeader title={t('fee_settings')} description={t('set_fee_desc')} />
+            <PageHeader title={t('fee_settings')} description={t('set_fee_desc')}>
+                <Link href="/admin/fee-items">
+                    <Button variant="outline">{t('finance.fee_items')}</Button>
+                </Link>
+                <Link href="/admin/billing-runs">
+                    <Button>{t('finance.billing_runs')}</Button>
+                </Link>
+            </PageHeader>
 
             <div className="mb-4 flex flex-wrap items-center gap-3">
                 <Label className="text-xs text-muted-foreground">{t('fee_rate_for')}</Label>

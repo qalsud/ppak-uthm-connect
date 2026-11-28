@@ -121,7 +121,7 @@ export default function ParentChild() {
                 title={child.name}
                 description={[child.centre, child.class, child.age ? `${child.age} thn` : null]
                     .filter(Boolean)
-                    .join(' Â· ')}
+                    .join(' · ')}
             >
                 <Link href="/parent">
                     <Button variant="outline" className="gap-1.5">
@@ -210,9 +210,9 @@ export default function ParentChild() {
                                         <div className="min-w-0">
                                             <p className="truncate text-xs font-medium">{formatDate(row.date)}</p>
                                             <p className="text-[11px] text-muted-foreground">
-                                                {t('arrived_at')}: {row.arrived_at ?? 'â€”'} Â·{' '}
-                                                {t('departed_at')}: {row.departed_at ?? 'â€”'}
-                                                {row.temperature ? ` Â· ${row.temperature}Â°C` : ''}
+                                                {t('arrived_at')}: {row.arrived_at ?? '—'} ·{' '}
+                                                {t('departed_at')}: {row.departed_at ?? '—'}
+                                                {row.temperature ? ` · ${row.temperature}°C` : ''}
                                             </p>
                                         </div>
                                         <span
@@ -245,12 +245,12 @@ export default function ParentChild() {
                                 <div className="min-w-0">
                                     <p className="text-sm font-medium">
                                         {m.medicine}
-                                        {m.dosage ? ` Â· ${m.dosage}` : ''}
+                                        {m.dosage ? ` · ${m.dosage}` : ''}
                                     </p>
                                     <p className="text-[11px] text-muted-foreground">
                                         {m.date}
-                                        {m.time_due ? ` Â· ${m.time_due}` : ''}
-                                        {m.given_at ? ` Â· ${t('given_at')} ${m.given_at}` : ''}
+                                        {m.time_due ? ` · ${m.time_due}` : ''}
+                                        {m.given_at ? ` · ${t('given_at')} ${m.given_at}` : ''}
                                     </p>
                                     {m.notes && <p className="text-[11px] text-muted-foreground">{m.notes}</p>}
                                 </div>
@@ -342,7 +342,7 @@ export default function ParentChild() {
                 </CardContent>
             </Card>
 
-            {/* Child's record â€” identity + health, editable by the parent. */}
+            {/* Child's record — identity + health, editable by the parent. */}
             <div className="mb-4">
                 <StudentProfileCard profile={profile} />
                 <ChildInfoEditor childId={child.id} profile={profile} />
@@ -359,15 +359,15 @@ export default function ParentChild() {
                     <CardContent className="space-y-3">
                         <div className="grid grid-cols-3 gap-2 text-center">
                             <div className="rounded-xl bg-muted/50 py-2">
-                                <p className="text-lg font-bold">{growth[0].height_cm ?? 'â€”'}</p>
+                                <p className="text-lg font-bold">{growth[0].height_cm ?? '—'}</p>
                                 <p className="text-[10px] text-muted-foreground">{t('height_cm')}</p>
                             </div>
                             <div className="rounded-xl bg-muted/50 py-2">
-                                <p className="text-lg font-bold">{growth[0].weight_kg ?? 'â€”'}</p>
+                                <p className="text-lg font-bold">{growth[0].weight_kg ?? '—'}</p>
                                 <p className="text-[10px] text-muted-foreground">{t('weight_kg')}</p>
                             </div>
                             <div className="rounded-xl bg-muted/50 py-2">
-                                <p className="text-lg font-bold">{growth[0].bmi ?? 'â€”'}</p>
+                                <p className="text-lg font-bold">{growth[0].bmi ?? '—'}</p>
                                 <p className="text-[10px] text-muted-foreground">{t('bmi')}</p>
                             </div>
                         </div>
@@ -380,8 +380,8 @@ export default function ParentChild() {
                                     >
                                         <span>{g.date}</span>
                                         <span>
-                                            {g.height_cm ?? 'â€”'} cm Â· {g.weight_kg ?? 'â€”'} kg Â· {t('bmi')}{' '}
-                                            {g.bmi ?? 'â€”'}
+                                            {g.height_cm ?? '—'} cm · {g.weight_kg ?? '—'} kg · {t('bmi')}{' '}
+                                            {g.bmi ?? '—'}
                                         </span>
                                     </div>
                                 ))}

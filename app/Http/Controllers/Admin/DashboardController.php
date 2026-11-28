@@ -8,11 +8,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\FinancialRecord;
 use App\Models\Memo;
+use App\Models\Payment;
 use App\Models\Student;
 use App\Models\User;
 use App\Support\ActiveCentre;
 use App\Support\Lists;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -28,19 +30,21 @@ class DashboardController extends Controller
 
         $lastMonth = now()->subMonthNoOverflow();
 
-        $thisMonthIncome = (float) FinancialRecord::query()
+        $thisMonthIncome = (float) Payment::query()
             ->forActiveCentre()
-            ->where('status', 'paid')
-            ->whereYear('paid_on', now()->year)
-            ->whereMonth('paid_on', now()->month)
-            ->sum('amount');
+            ->whereIn('status', [Payment::STATUS_PAID, Payment::STATUS_PARTIALLY_REFUNDED])
+            ->whereYear('paid_at', now()->year)
+            ->whereMonth('paid_at', now()->month)
+            ->get()
+            ->sum(fn (Payment $payment) => $payment->net_amount);
 
-        $lastMonthIncome = (float) FinancialRecord::query()
+        $lastMonthIncome = (float) Payment::query()
             ->forActiveCentre()
-            ->where('status', 'paid')
-            ->whereYear('paid_on', $lastMonth->year)
-            ->whereMonth('paid_on', $lastMonth->month)
-            ->sum('amount');
+            ->whereIn('status', [Payment::STATUS_PAID, Payment::STATUS_PARTIALLY_REFUNDED])
+            ->whereYear('paid_at', $lastMonth->year)
+            ->whereMonth('paid_at', $lastMonth->month)
+            ->get()
+            ->sum(fn (Payment $payment) => $payment->net_amount);
 
         $pendingParent = User::query()
             ->where('role', UserRole::Parent)
@@ -63,17 +67,18 @@ class DashboardController extends Controller
             'monthly_income' => $thisMonthIncome,
         ];
 
-        // Monthly income bars (Jan – Dec), from paid records by displayed month.
-        $months = ['January', 'February', 'March', 'April', 'May', 'June',
-            'July', 'August', 'September', 'October', 'November', 'December'];
+        // Monthly income bars (Jan - Dec) from actual payments, net of refunds.
+        $months = collect(range(1, 12))
+            ->map(fn (int $month) => Carbon::create(null, $month, 1)->format('F'))
+            ->all();
 
-        $incomeByMonth = FinancialRecord::query()
+        $incomeByMonth = Payment::query()
             ->forActiveCentre()
-            ->where('status', 'paid')
-            ->whereYear('paid_on', $year)
+            ->whereIn('status', [Payment::STATUS_PAID, Payment::STATUS_PARTIALLY_REFUNDED])
+            ->whereYear('paid_at', $year)
             ->get()
-            ->groupBy(fn ($r) => $r->Month ?? $r->month)
-            ->map(fn ($rows) => (float) $rows->sum('amount'));
+            ->groupBy(fn (Payment $payment) => $payment->paid_at?->format('F'))
+            ->map(fn ($rows) => (float) $rows->sum(fn (Payment $payment) => $payment->net_amount));
 
         $monthlyChart = array_map(
             fn ($month) => ['month' => substr($month, 0, 3), 'value' => round($incomeByMonth->get($month, 0), 2)],
@@ -97,26 +102,28 @@ class DashboardController extends Controller
             ->values()
             ->all();
 
-        $recentPayments = FinancialRecord::query()
+        $recentPayments = Payment::query()
             ->forActiveCentre()
-            ->with('student:id,name,class')
-            ->latest('created_at')
+            ->with(['student:id,name,class', 'user:id,name'])
+            ->latest('id')
             ->limit(8)
             ->get()
-            ->map(fn ($r) => [
-                'id' => $r->id,
-                'student' => $r->student?->name ?? '—',
-                'month' => $r->month,
-                'amount' => (float) $r->amount,
-                'status' => $r->status,
-                'paid_on' => $r->paid_on?->format('d M Y'),
+            ->map(fn (Payment $payment) => [
+                'id' => $payment->id,
+                'payment_no' => $payment->payment_no,
+                'student' => data_get($payment->student, 'name') ?: data_get($payment->user, 'name') ?: '—',
+                'amount' => (float) $payment->amount,
+                'status' => $payment->status,
+                'method' => $payment->method,
+                'paid_at' => $payment->paid_at?->format('d M Y'),
             ]);
 
         // Actionable tiles: unpaid fees this month + children not yet checked in.
         $unpaidThisMonth = FinancialRecord::query()
             ->forActiveCentre()
-            ->where('status', 'unpaid')
-            ->where('month', now()->format('F'))
+            ->outstanding()
+            ->where('billing_year', now()->year)
+            ->where('billing_month', now()->month)
             ->get();
 
         $activeStudentIds = Student::query()->active()->inCentre($centreId)->pluck('id');
@@ -129,8 +136,9 @@ class DashboardController extends Controller
 
         $tiles = [
             'unpaid_month' => now()->format('F'),
+            'unpaid_month_number' => now()->month,
             'unpaid_count' => $unpaidThisMonth->count(),
-            'unpaid_amount' => (float) $unpaidThisMonth->sum('amount'),
+            'unpaid_amount' => (float) $unpaidThisMonth->sum(fn (FinancialRecord $invoice) => $invoice->balance),
             'students_active' => $activeStudentIds->count(),
             'not_checked_in' => $activeStudentIds->diff($arrivedToday)->count(),
         ];

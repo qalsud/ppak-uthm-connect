@@ -38,6 +38,14 @@ class StripeWebhookController extends Controller
             }
         }
 
+        if (in_array($event->type, ['checkout.session.expired', 'checkout.session.async_payment_failed'], true)) {
+            $sessionId = $event->data['object']['id'] ?? null;
+
+            if ($sessionId) {
+                app(PaymentCompletionService::class)->markSessionFailed($sessionId);
+            }
+        }
+
         return response('ok');
     }
 }

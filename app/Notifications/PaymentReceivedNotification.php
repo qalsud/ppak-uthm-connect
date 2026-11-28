@@ -20,18 +20,20 @@ class PaymentReceivedNotification extends BaseNotification
 
     public function title(): string
     {
-        return 'Bayaran diterima / Payment received';
+        return __('finance.payment_received_title');
     }
 
     public function body(): string
     {
-        $student = $this->payment->student?->name ?? '—';
-
-        return $student.' · RM '.number_format((float) $this->payment->amount, 2);
+        return __('finance.payment_received_body', [
+            'parent' => $this->payment->user?->name ?? '',
+            'amount' => number_format((float) $this->payment->amount, 2),
+            'method' => __(config('finance.payment_methods.'.$this->payment->method, 'finance.methods.other')),
+        ]);
     }
 
     public function url(): ?string
     {
-        return route('admin.payments.index');
+        return route('admin.transactions.index');
     }
 }

@@ -27,7 +27,7 @@ class SendFeeReminders extends Command
         $byParent = [];
 
         FinancialRecord::query()
-            ->where('status', 'unpaid')
+            ->outstanding()
             ->whereNotNull('due_on')
             ->where('due_on', '<=', $until)
             ->with('student:id,parent_id')
@@ -40,7 +40,7 @@ class SendFeeReminders extends Command
                 }
 
                 $byParent[$parentId] ??= ['total' => 0.0, 'count' => 0];
-                $byParent[$parentId]['total'] += (float) $record->amount;
+                $byParent[$parentId]['total'] += $record->balance;
                 $byParent[$parentId]['count']++;
             });
 

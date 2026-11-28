@@ -19,33 +19,58 @@ class StripeCheckoutService
     }
 
     /**
-     * Create a Stripe Checkout Session for a payment. The amount is always
-     * computed & stored server-side; the client never chooses what to pay.
+     * Create a Stripe Checkout Session for a payment. The amount and the
+     * invoice allocations are always computed and stored server-side.
      *
      * @return array{id: string, url: string}
      */
-    public function createSession(Payment $payment, User $parent, Student $student): array
+    public function createSession(Payment $payment, User $parent, ?Student $student = null): array
     {
         Stripe::setApiKey(config('services.stripe.secret_key'));
+
+        $payment->loadMissing(['allocations.invoice.student', 'student']);
+        $currency = config('services.stripe.currency', 'myr');
+
+        $lineItems = $payment->allocations
+            ->filter(fn ($allocation) => $allocation->invoice !== null)
+            ->map(fn ($allocation) => [
+                'price_data' => [
+                    'currency' => $currency,
+                    'unit_amount' => (int) round((float) $allocation->amount * 100),
+                    'product_data' => [
+                        'name' => trim(($allocation->invoice->invoice_no ?? 'Invoice').' · '.$allocation->invoice->month.' '.$allocation->invoice->billing_year),
+                        'description' => $allocation->invoice->student?->name,
+                    ],
+                ],
+                'quantity' => 1,
+            ])
+            ->values()
+            ->all();
+
+        if ($lineItems === []) {
+            $student ??= $payment->student;
+
+            $lineItems = [[
+                'price_data' => [
+                    'currency' => $currency,
+                    'unit_amount' => (int) round((float) $payment->amount * 100),
+                    'product_data' => [
+                        'name' => 'PPAK UTHM - '.__('financials'),
+                        'description' => $student?->name,
+                    ],
+                ],
+                'quantity' => 1,
+            ]];
+        }
 
         $session = StripeSession::create([
             'payment_method_types' => ['card'],
             'mode' => 'payment',
-            'line_items' => [[
-                'price_data' => [
-                    'currency' => config('services.stripe.currency', 'myr'),
-                    'unit_amount' => (int) round((float) $payment->amount * 100),
-                    'product_data' => [
-                        'name' => 'PPAK UTHM - Yuran / Fees',
-                        'description' => $student->name.' ('.$student->class_label.')',
-                    ],
-                ],
-                'quantity' => 1,
-            ]],
+            'line_items' => $lineItems,
             'metadata' => ['payment_id' => (string) $payment->id],
             'customer_email' => $parent->email,
             'success_url' => route('parent.payments.success', $payment).'?session_id={CHECKOUT_SESSION_ID}',
-            'cancel_url' => route('parent.financials'),
+            'cancel_url' => route('parent.financials.index'),
         ]);
 
         $payment->update(['stripe_session_id' => $session->id]);
@@ -53,10 +78,6 @@ class StripeCheckoutService
         return ['id' => $session->id, 'url' => $session->url];
     }
 
-    /**
-     * Confirm a session's payment status directly from Stripe (used as a local
-     * fallback when webhooks are not configured — e.g. the dev environment).
-     */
     public function isSessionPaid(Payment $payment): bool
     {
         if (! $this->isConfigured() || ! $payment->stripe_session_id) {
@@ -72,12 +93,11 @@ class StripeCheckoutService
     }
 
     /**
-     * Refund a completed payment in full via Stripe and return the refund id.
+     * Refund all or part of a completed payment and return the refund id.
      *
-     * @throws RuntimeException when Stripe is unavailable or the payment has no
-     *                          retrievable payment intent.
+     * @throws RuntimeException when Stripe is unavailable or has no charge.
      */
-    public function refund(Payment $payment): string
+    public function refund(Payment $payment, ?float $amount = null): string
     {
         if (! $this->isConfigured() || ! $payment->stripe_session_id) {
             throw new RuntimeException('Stripe is not configured for this payment.');
@@ -92,9 +112,15 @@ class StripeCheckoutService
             throw new RuntimeException('The payment has no charge to refund.');
         }
 
-        $refund = StripeRefund::create([
+        $payload = [
             'payment_intent' => is_string($intent) ? $intent : $intent->id,
-        ]);
+        ];
+
+        if ($amount !== null) {
+            $payload['amount'] = (int) round($amount * 100);
+        }
+
+        $refund = StripeRefund::create($payload);
 
         return $refund->id;
     }

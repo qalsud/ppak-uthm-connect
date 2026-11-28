@@ -108,7 +108,7 @@ class StudentController extends Controller
             'payments' => $student->financialRecords()
                 ->latest('created_at')
                 ->limit(8)
-                ->get(['id', 'month', 'amount', 'status', 'paid_on']),
+                ->get(['id', 'invoice_no', 'billing_year', 'month', 'amount', 'amount_paid', 'status', 'paid_on']),
             'absences' => $student->absenceRequests()
                 ->with('attachments')
                 ->latest('start_date')

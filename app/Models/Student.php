@@ -191,19 +191,28 @@ class Student extends Model
         return $this->status === 'active';
     }
 
+    /** @return BelongsTo<User, $this> */
     public function parent(): BelongsTo
     {
         return $this->belongsTo(User::class, 'parent_id');
     }
 
+    /** @return BelongsTo<Centre, $this> */
     public function centre(): BelongsTo
     {
         return $this->belongsTo(Centre::class);
     }
 
+    /** @return HasMany<FinancialRecord, $this> */
     public function financialRecords(): HasMany
     {
         return $this->hasMany(FinancialRecord::class);
+    }
+
+    /** @return HasMany<StudentFeeOverride, $this> */
+    public function feeOverrides(): HasMany
+    {
+        return $this->hasMany(StudentFeeOverride::class);
     }
 
     public function dailyActivities(): HasMany

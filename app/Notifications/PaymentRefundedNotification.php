@@ -30,16 +30,19 @@ class PaymentRefundedNotification extends BaseNotification
 
     public function title(): string
     {
-        return 'Pembayaran dikembalikan / Payment refunded';
+        return __('finance.payment_refunded_title');
     }
 
     public function body(): string
     {
-        return $this->payment->student->name.' — RM '.number_format((float) $this->payment->amount, 2);
+        return __('finance.payment_refunded_body', [
+            'amount' => number_format((float) $this->payment->refunded_amount, 2),
+            'reference' => $this->payment->payment_no,
+        ]);
     }
 
     public function url(): ?string
     {
-        return route('parent.financials');
+        return route('parent.financials.index');
     }
 }

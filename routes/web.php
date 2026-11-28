@@ -2,10 +2,13 @@
 
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\AdministratorController;
+use App\Http\Controllers\Admin\BillingRunController;
 use App\Http\Controllers\Admin\CentreController;
 use App\Http\Controllers\Admin\ConversationController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\FeeItemController;
 use App\Http\Controllers\Admin\FeeSettingController;
+use App\Http\Controllers\Admin\FinanceReportController;
 use App\Http\Controllers\Admin\ListController;
 use App\Http\Controllers\Admin\MemoController;
 use App\Http\Controllers\Admin\ParentController;
@@ -211,6 +214,28 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function () {
             Route::put('/fees', [FeeSettingController::class, 'update'])->name('fees.update');
             Route::delete('/fees/{fee}', [FeeSettingController::class, 'destroy'])->name('fees.destroy');
 
+            Route::get('/fee-items', [FeeItemController::class, 'index'])->name('fee-items.index');
+            Route::post('/fee-items', [FeeItemController::class, 'store'])->name('fee-items.store');
+            Route::put('/fee-items/{feeItem}', [FeeItemController::class, 'update'])->name('fee-items.update');
+            Route::delete('/fee-items/{feeItem}', [FeeItemController::class, 'destroy'])->name('fee-items.destroy');
+            Route::post('/fee-items/rates', [FeeItemController::class, 'storeRate'])->name('fee-items.rates.store');
+            Route::put('/fee-items/rates/{rate}', [FeeItemController::class, 'updateRate'])->name('fee-items.rates.update');
+            Route::delete('/fee-items/rates/{rate}', [FeeItemController::class, 'destroyRate'])->name('fee-items.rates.destroy');
+            Route::post('/fee-item-overrides', [FeeItemController::class, 'storeOverride'])->name('fee-items.overrides.store');
+            Route::put('/fee-item-overrides/{override}', [FeeItemController::class, 'updateOverride'])->name('fee-items.overrides.update');
+            Route::delete('/fee-item-overrides/{override}', [FeeItemController::class, 'destroyOverride'])->name('fee-items.overrides.destroy');
+
+            Route::get('/billing-runs', [BillingRunController::class, 'index'])->name('billing-runs.index');
+            Route::post('/billing-runs', [BillingRunController::class, 'store'])->name('billing-runs.store');
+            Route::get('/billing-runs/{run}', [BillingRunController::class, 'show'])->name('billing-runs.show');
+            Route::post('/billing-runs/{run}/publish', [BillingRunController::class, 'publish'])->name('billing-runs.publish');
+            Route::post('/billing-runs/{run}/cancel', [BillingRunController::class, 'cancel'])->name('billing-runs.cancel');
+            Route::post('/billing-runs/{run}/invoices/{invoice}/items', [BillingRunController::class, 'addItem'])->name('billing-runs.items.store');
+            Route::put('/billing-runs/{run}/invoices/{invoice}/items/{item}', [BillingRunController::class, 'updateItem'])->name('billing-runs.items.update');
+            Route::delete('/billing-runs/{run}/invoices/{invoice}/items/{item}', [BillingRunController::class, 'removeItem'])->name('billing-runs.items.destroy');
+            Route::post('/billing-runs/{run}/bulk-items', [BillingRunController::class, 'bulkItems'])->name('billing-runs.bulk-items');
+            Route::delete('/billing-runs/{run}/invoices/{invoice}', [BillingRunController::class, 'removeInvoice'])->name('billing-runs.invoices.destroy');
+
             // Editable operational settings (fee due day, absence window, …).
             Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
             Route::put('/settings', [SettingsController::class, 'update'])->name('settings.update');
@@ -228,12 +253,23 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function () {
             Route::put('/centres/{centre}', [CentreController::class, 'update'])->name('centres.update');
             Route::delete('/centres/{centre}', [CentreController::class, 'destroy'])->name('centres.destroy');
 
-            // Online (Stripe) transactions: list + refund.
+            // Payments ledger: online + offline payments, refunds and allocation.
             Route::get('/transactions', [PaymentTransactionController::class, 'index'])->name('transactions.index');
+            Route::post('/transactions', [PaymentTransactionController::class, 'store'])->name('transactions.store');
             Route::post('/transactions/{payment}/refund', [PaymentTransactionController::class, 'refund'])->name('transactions.refund');
 
+            Route::get('/finance-reports', [FinanceReportController::class, 'index'])->name('finance-reports.index');
+            Route::get('/finance-reports/export/{type}', [FinanceReportController::class, 'export'])->name('finance-reports.export');
+
             Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
+            Route::get('/payments/{record}', [PaymentController::class, 'show'])->name('payments.show');
             Route::get('/payments/{record}/receipt', [PaymentController::class, 'receipt'])->name('payments.receipt');
+            Route::post('/payments/{record}/items', [PaymentController::class, 'addItem'])->name('payments.items.store');
+            Route::put('/payments/{record}/items/{item}', [PaymentController::class, 'updateItem'])->name('payments.items.update');
+            Route::delete('/payments/{record}/items/{item}', [PaymentController::class, 'removeItem'])->name('payments.items.destroy');
+            Route::post('/payments/{record}/void', [PaymentController::class, 'void'])->name('payments.void');
+            Route::post('/payments/{record}/apply-credit', [PaymentController::class, 'applyCredit'])->name('payments.apply-credit');
+            Route::post('/payments/{record}/prorate', [PaymentController::class, 'prorate'])->name('payments.prorate');
             Route::post('/payments/generate', [PaymentController::class, 'generate'])->name('payments.generate');
             Route::post('/payments', [PaymentController::class, 'store'])->name('payments.store');
             Route::put('/payments/{record}', [PaymentController::class, 'update'])->name('payments.update');
@@ -320,6 +356,7 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function () {
             Route::delete('/absences/{absence}', [ParentAbsenceController::class, 'destroy'])->name('absences.destroy');
             Route::get('/teachers', [ParentContactController::class, 'index'])->name('teachers.index');
             Route::get('/financials', [ParentFinancialController::class, 'index'])->name('financials.index');
+            Route::get('/financials/statement', [ParentFinancialController::class, 'statement'])->name('financials.statement');
             Route::get('/financials/{record}/receipt', [ParentFinancialController::class, 'receipt'])->name('financials.receipt');
             Route::get('/memos', [ParentMemoController::class, 'index'])->name('memos.index');
 
