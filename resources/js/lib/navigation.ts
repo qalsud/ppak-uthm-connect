@@ -1,5 +1,4 @@
 import {
-    BellRing,
     BookOpen,
     Building2,
     CalendarCheck,
@@ -53,7 +52,6 @@ export const adminNav: NavItem[] = [
             { label: 'daily_activities', href: '/admin/register/activities', icon: CalendarCheck },
             { label: 'progress', href: '/admin/register/progress', icon: BookOpen },
             { label: 'growth', href: '/admin/register/growth', icon: Ruler },
-            { label: 'daily_updates', href: '/admin/register/daily-updates', icon: BellRing },
             { label: 'messages', href: '/admin/register/messages', icon: MessageSquare },
         ],
     },
@@ -83,7 +81,6 @@ export const teacherNav: NavItem[] = [
     { label: 'daily_activities', href: '/teacher/activities', icon: CalendarCheck },
     { label: 'progress', href: '/teacher/progress', icon: BookOpen },
     { label: 'growth', href: '/teacher/growth', icon: Ruler },
-    { label: 'daily_updates', href: '/teacher/daily-updates', icon: BellRing },
     { label: 'messages', href: '/teacher/messages', icon: MessageSquare },
     { label: 'memos', href: '/teacher/memos', icon: FileText },
 ];
@@ -93,14 +90,13 @@ export const teacherBottomNav: NavItem[] = [
     { label: 'dashboard', href: '/teacher', icon: LayoutDashboard },
     { label: 'attendance', href: '/teacher/attendance', icon: CalendarClock },
     { label: 'daily_activities', shortLabel: 'activities', href: '/teacher/activities', icon: CalendarCheck },
-    { label: 'daily_updates', shortLabel: 'updates', href: '/teacher/daily-updates', icon: BellRing },
     { label: 'progress', href: '/teacher/progress', icon: BookOpen },
+    { label: 'messages', href: '/teacher/messages', icon: MessageSquare },
 ];
 
 export const parentNav: NavItem[] = [
     { label: 'dashboard', href: '/parent', icon: LayoutDashboard },
     { label: 'attendance', href: '/parent/attendance', icon: CalendarClock },
-    { label: 'daily_update', href: '/parent/daily-update', icon: CalendarCheck },
     { label: 'activities', href: '/parent/activities', icon: BookOpen },
     { label: 'financials', href: '/parent/financials', icon: Wallet },
     { label: 'messages', href: '/parent/messages', icon: MessageSquare },
@@ -112,7 +108,7 @@ export const parentNav: NavItem[] = [
 export const parentBottomNav: NavItem[] = [
     { label: 'dashboard', href: '/parent', icon: LayoutDashboard },
     { label: 'attendance', href: '/parent/attendance', icon: CalendarClock },
-    { label: 'daily_update', shortLabel: 'update', href: '/parent/daily-update', icon: CalendarCheck },
+    { label: 'activities', shortLabel: 'activities', href: '/parent/activities', icon: BookOpen },
     { label: 'financials', href: '/parent/financials', icon: Wallet },
     { label: 'messages', href: '/parent/messages', icon: MessageSquare },
 ];

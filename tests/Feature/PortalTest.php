@@ -2,7 +2,6 @@
 
 use App\Enums\UserRole;
 use App\Models\DailyActivity;
-use App\Models\DailyUpdate;
 use App\Models\FinancialRecord;
 use App\Models\ProgressRecord;
 use App\Models\Student;
@@ -27,7 +26,6 @@ test('teacher can access the teacher portal but not admin or parent areas', func
     $this->actingAs($teacher)->get('/teacher')->assertOk();
     $this->actingAs($teacher)->get('/teacher/activities')->assertOk();
     $this->actingAs($teacher)->get('/teacher/progress')->assertOk();
-    $this->actingAs($teacher)->get('/teacher/daily-updates')->assertOk();
     $this->actingAs($teacher)->get('/teacher/memos')->assertOk();
 
     $this->actingAs($teacher)->get('/admin')->assertForbidden();
@@ -38,7 +36,6 @@ test('parent can access the parent portal but not teacher or admin areas', funct
     [$parent] = parentWithStudents();
 
     $this->actingAs($parent)->get('/parent')->assertOk();
-    $this->actingAs($parent)->get('/parent/daily-update')->assertOk();
     $this->actingAs($parent)->get('/parent/activities')->assertOk();
     $this->actingAs($parent)->get('/parent/financials')->assertOk();
     $this->actingAs($parent)->get('/parent/memos')->assertOk();
@@ -104,33 +101,6 @@ test('teacher can record progress and update the same day', function () {
 
     expect($records)->toHaveCount(1);
     expect($records->first()->notes)->toBe('updated');
-});
-
-test('parent can submit a daily update for their own child only', function () {
-    [$parent, $children] = parentWithStudents(2);
-    $otherParent = User::factory()->role(UserRole::Parent)->create();
-    $childOfOtherParent = Student::factory()->create(['parent_id' => $otherParent->id]);
-
-    $this->actingAs($parent)->post(route('parent.daily-update.store'), [
-        'student_id' => $children->first()->id,
-        'date' => today()->toDateString(),
-        'arrival_time' => '07:45',
-        'sleep_status' => 'Good',
-        'bath_status' => 'Done',
-        'health_status' => 'good',
-        'parent_notes' => 'Tiada demam',
-    ])->assertRedirect();
-
-    expect(DailyUpdate::query()->where('student_id', $children->first()->id)->exists())->toBeTrue();
-
-    // Someone else's child must be rejected.
-    $this->actingAs($parent)->post(route('parent.daily-update.store'), [
-        'student_id' => $childOfOtherParent->id,
-        'date' => today()->toDateString(),
-        'arrival_time' => '08:00',
-        'sleep_status' => 'Poor',
-        'bath_status' => 'Not Done',
-    ])->assertForbidden();
 });
 
 test('authenticated roles can still view the public pages without errors', function () {

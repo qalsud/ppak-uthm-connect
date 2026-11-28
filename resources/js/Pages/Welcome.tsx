@@ -46,7 +46,7 @@ export default function Welcome({
             icon: Users,
             title: t('landing.for_parents'),
             note: t('landing.parents_note'),
-            items: [t('attendance'), t('daily_updates'), t('progress'), t('payments'), t('messages')],
+            items: [t('attendance'), t('daily_activities'), t('progress'), t('payments'), t('messages')],
         },
         {
             icon: GraduationCap,

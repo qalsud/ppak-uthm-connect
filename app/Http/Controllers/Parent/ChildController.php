@@ -33,10 +33,6 @@ class ChildController extends Controller
                 'unpaid' => (float) $student->financialRecords()->where('status', 'unpaid')->sum('amount'),
                 'attendance' => Attendance::todayFor([$student->id])->get($student->id)?->summary() ?? Attendance::emptySummary(),
             ],
-            'updates' => $student->dailyUpdates()
-                ->latest('date')
-                ->limit(7)
-                ->get(['id', 'date', 'arrival_time', 'sleep_status', 'bath_status', 'health_status', 'parent_notes']),
             'activities' => $student->dailyActivities()
                 ->with('teacher:id,name')
                 ->latest('date')

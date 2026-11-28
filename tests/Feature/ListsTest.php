@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Enums\UserRole;
 use App\Models\AuthorisedCollector;
 use App\Models\DailyActivity;
-use App\Models\DailyUpdate;
 use App\Models\EmergencyContact;
 use App\Models\Guardian;
 use App\Models\ListOption;
@@ -260,11 +259,6 @@ test('seeded demo data only uses live list values', function () {
 
     foreach (AuthorisedCollector::all() as $collector) {
         expect(Lists::keys('guardian_relationship'))->toContain($collector->relationship);
-    }
-
-    foreach (DailyUpdate::all() as $update) {
-        expect(Lists::keys('sleep_status'))->toContain($update->sleep_status)
-            ->and(Lists::keys('bath_status'))->toContain($update->bath_status);
     }
 
     foreach (ProgressRecord::all() as $progress) {

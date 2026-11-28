@@ -541,30 +541,6 @@ parameters:
 			path: app/Http/Controllers/Teacher/AttendanceController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Student\:\:\$attendance\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Teacher/DailyUpdateController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Student\:\:\$history\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Teacher/DailyUpdateController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Student\:\:\$latest_update\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Teacher/DailyUpdateController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Student\:\:\$updated_today\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Teacher/DailyUpdateController.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\Student\:\:\$activity_logged\.$#'
 			identifier: property.notFound
 			count: 1
@@ -572,12 +548,6 @@ parameters:
 
 		-
 			message: '#^Access to an undefined property App\\Models\\Student\:\:\$attendance\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Teacher/DashboardController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Student\:\:\$update_received\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/Teacher/DashboardController.php

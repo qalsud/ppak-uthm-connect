@@ -6,6 +6,10 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Legacy parent-submitted morning update. Parents no longer submit these;
+ * the table and model are kept so existing records are not destroyed.
+ */
 class DailyUpdate extends Model
 {
     protected $fillable = [

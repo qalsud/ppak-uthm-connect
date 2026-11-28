@@ -3,7 +3,6 @@
 use App\Enums\UserRole;
 use App\Models\Attendance;
 use App\Models\Conversation;
-use App\Models\DailyUpdate;
 use App\Models\FinancialRecord;
 use App\Models\Payment;
 use App\Models\ProgressRecord;
@@ -112,34 +111,11 @@ test('posting a memo notifies teachers as well as parents', function () {
     expect($teacher->fresh()->notifications()->count())->toBe(1);
 });
 
-test('submitting a daily update notifies teachers', function () {
-    [$parent, $children] = reviewParent();
-    $teacher = User::factory()->role(UserRole::Teacher)->create();
-
-    $this->actingAs($parent)->post(route('parent.daily-update.store'), [
-        'student_id' => $children->first()->id,
-        'date' => today()->toDateString(),
-        'arrival_time' => '07:30',
-        'sleep_status' => 'Good',
-        'bath_status' => 'Done',
-    ])->assertRedirect();
-
-    expect($teacher->fresh()->notifications()->count())->toBe(1);
-});
-
-test('daily updates and progress reject future dates', function () {
-    [$parent, $children] = reviewParent();
+test('progress rejects future dates', function () {
+    [, $children] = reviewParent();
     $teacher = User::factory()->role(UserRole::Teacher)->create();
 
     $future = today()->addDay()->toDateString();
-
-    $this->actingAs($parent)->post(route('parent.daily-update.store'), [
-        'student_id' => $children->first()->id,
-        'date' => $future,
-        'arrival_time' => '07:30',
-        'sleep_status' => 'Good',
-        'bath_status' => 'Done',
-    ])->assertSessionHasErrors('date');
 
     $this->actingAs($teacher)->post(route('teacher.progress.store'), [
         'student_id' => $children->first()->id,
@@ -150,34 +126,6 @@ test('daily updates and progress reject future dates', function () {
         'free_activity' => 'Learning',
         'development_proficiency' => 'Social Skills',
     ])->assertSessionHasErrors('date');
-});
-
-test('daily update accepts HH:MM:SS and can be re-submitted the same day', function () {
-    [$parent, $children] = reviewParent();
-    $student = $children->first();
-
-    // First submit with seconds should be normalised to HH:MM.
-    $this->actingAs($parent)->post(route('parent.daily-update.store'), [
-        'student_id' => $student->id,
-        'date' => today()->toDateString(),
-        'arrival_time' => '07:30:00',
-        'sleep_status' => 'Good',
-        'bath_status' => 'Done',
-    ])->assertRedirect()->assertSessionHasNoErrors();
-
-    expect(DailyUpdate::where('student_id', $student->id)->first()->arrival_time)->toBe('07:30');
-
-    // Re-submitting the same child/date must update, not fail on the unique index.
-    $this->actingAs($parent)->post(route('parent.daily-update.store'), [
-        'student_id' => $student->id,
-        'date' => today()->toDateString(),
-        'arrival_time' => '08:05',
-        'sleep_status' => 'Poor',
-        'bath_status' => 'Not Done',
-    ])->assertRedirect()->assertSessionHasNoErrors();
-
-    expect(DailyUpdate::where('student_id', $student->id)->count())->toBe(1);
-    expect(DailyUpdate::where('student_id', $student->id)->first()->arrival_time)->toBe('08:05');
 });
 
 test('a parent can only view their own child detail page', function () {

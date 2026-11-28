@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Teacher;
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\DailyActivity;
-use App\Models\DailyUpdate;
 use App\Models\Memo;
 use App\Models\Student;
 use Inertia\Inertia;
@@ -34,15 +33,8 @@ class DashboardController extends Controller
             ->pluck('student_id')
             ->flip();
 
-        $todayUpdates = DailyUpdate::query()
-            ->where('date', $today)
-            ->whereIn('student_id', $studentIds)
-            ->pluck('student_id')
-            ->flip();
-
-        $students->transform(function (Student $student) use ($todayActivities, $todayUpdates) {
+        $students->transform(function (Student $student) use ($todayActivities) {
             $student->activity_logged = $todayActivities->has($student->id);
-            $student->update_received = $todayUpdates->has($student->id);
 
             return $student;
         });
@@ -71,7 +63,6 @@ class DashboardController extends Controller
             'today' => $today,
             'assignedClass' => $assigned,
             'activityCount' => $todayActivities->count(),
-            'updateCount' => $todayUpdates->count(),
             'memoCount' => Memo::query()->visibleTo(auth()->user())->count(),
             'recentActivities' => $recentActivities,
         ]);

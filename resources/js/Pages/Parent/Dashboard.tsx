@@ -2,7 +2,6 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
     BookOpen,
-    CalendarCheck,
     ChevronRight,
     Eye,
     FileText,
@@ -52,7 +51,6 @@ export default function ParentDashboard() {
     const memoCount = (props.memoCount as number) ?? 0;
 
     const actions = [
-        { label: t('daily_update'), href: '/parent/daily-update', icon: CalendarCheck, tint: 'bg-sky-100 text-sky-600' },
         { label: t('activities'), href: '/parent/activities', icon: BookOpen, tint: 'bg-violet-100 text-violet-600' },
         { label: t('financials'), href: '/parent/financials', icon: Wallet, tint: 'bg-emerald-100 text-emerald-700' },
         { label: t('messages'), href: '/parent/messages', icon: MessagesSquare, tint: 'bg-amber-100 text-amber-700' },
@@ -85,7 +83,7 @@ export default function ParentDashboard() {
             )}
 
             {/* Quick actions */}
-            <div className="mb-6 grid grid-cols-4 gap-3">
+            <div className="mb-6 grid grid-cols-3 gap-3">
                 {actions.map((a) => (
                     <Link key={a.href} href={a.href} className="flex flex-col items-center gap-2">
                         <span className={`flex size-14 items-center justify-center rounded-2xl ${a.tint}`}>

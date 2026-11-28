@@ -8,7 +8,6 @@ use App\Models\AttendancePhoto;
 use App\Models\Centre;
 use App\Models\Conversation;
 use App\Models\DailyActivity;
-use App\Models\DailyUpdate;
 use App\Models\Memo;
 use App\Models\Student;
 use App\Models\User;
@@ -222,7 +221,7 @@ test('parent memos are centre scoped in the list and dashboard count', function 
         ->assertInertia(fn (Assert $page) => $page->where('memoCount', 2));
 });
 
-test('teacher dashboard only shows activities and updates for visible students', function () {
+test('teacher dashboard only shows activities for visible students', function () {
     $teacher = scopedTeacher($this->khalifah->id, '5tahun');
 
     $mine = Student::factory()->create(['class' => '5tahun', 'centre_id' => $this->khalifah->id]);
@@ -241,15 +240,11 @@ test('teacher dashboard only shows activities and updates for visible students',
         'lunch' => 'yes',
     ]);
 
-    DailyUpdate::create(['student_id' => $mine->id, 'date' => today()->toDateString()]);
-    DailyUpdate::create(['student_id' => $other->id, 'date' => today()->toDateString()]);
-
     $this->actingAs($teacher)
         ->get(route('teacher.dashboard'))
         ->assertInertia(fn (Assert $page) => $page
             ->has('recentActivities', 1)
             ->where('recentActivities.0.student', $mine->name)
             ->where('activityCount', 1)
-            ->where('updateCount', 1)
         );
 });

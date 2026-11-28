@@ -77,14 +77,6 @@ class Lists
             'teachers' => 'Teachers',
             'class' => 'A class',
         ],
-        'sleep_status' => [
-            'Good' => 'Good',
-            'Poor' => 'Poor',
-        ],
-        'bath_status' => [
-            'Done' => 'Done',
-            'Not Done' => 'Not Done',
-        ],
         'progress_grade' => [
             'Good' => 'Good',
             'Average' => 'Average',
@@ -143,8 +135,6 @@ class Lists
         'absence_status',
         'medication_status',
         'memo_audience',
-        'sleep_status',
-        'bath_status',
         'progress_grade',
         'progress_permata',
         'progress_free',

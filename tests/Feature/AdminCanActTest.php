@@ -134,10 +134,6 @@ test('an admin can record growth, activities and progress for any child', functi
     $this->actingAs($admin)->get(route('admin.register.growth.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('Teacher/Growth')->where('shell', 'admin'));
-
-    $this->actingAs($admin)->get(route('admin.register.daily-updates.index'))
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('Teacher/DailyUpdates')->where('shell', 'admin'));
 });
 
 test('a teacher sees the teacher shell and cannot reach the admin register', function () {

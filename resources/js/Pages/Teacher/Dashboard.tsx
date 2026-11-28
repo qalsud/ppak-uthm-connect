@@ -1,6 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
-    BellRing,
     BookOpen,
     CalendarCheck,
     FileText,
@@ -43,7 +42,6 @@ type Student = {
     name: string;
     class: string;
     activity_logged: boolean;
-    update_received: boolean;
     attendance?: AttendanceSummary;
 };
 
@@ -51,7 +49,6 @@ type Page = PageProps<{
     students: Student[];
     today: string;
     activityCount: number;
-    updateCount: number;
     memoCount: number;
     recentActivities: Array<{ id: number; date: string; student: string }>;
     assignedClass?: string | null;
@@ -65,7 +62,6 @@ export default function TeacherDashboard() {
 
     const students = props.students as Page['students'];
     const activityCount = (props.activityCount as number) ?? 0;
-    const updateCount = (props.updateCount as number) ?? 0;
     const memoCount = (props.memoCount as number) ?? 0;
     const recentActivities = props.recentActivities as Page['recentActivities'];
     const assignedClass = props.assignedClass as string | null | undefined;
@@ -73,7 +69,6 @@ export default function TeacherDashboard() {
     const actions = [
         { label: t('record_new'), href: '/teacher/activities', icon: CalendarCheck, tint: 'bg-sky-100 text-sky-600' },
         { label: t('progress'), href: '/teacher/progress', icon: BookOpen, tint: 'bg-violet-100 text-violet-600' },
-        { label: t('daily_updates'), href: '/teacher/daily-updates', icon: BellRing, tint: 'bg-amber-100 text-amber-700' },
         { label: t('memos'), href: '/teacher/memos', icon: FileText, tint: 'bg-emerald-100 text-emerald-700' },
     ];
 
@@ -93,10 +88,6 @@ export default function TeacherDashboard() {
         }
 
         if (statusFilter === 'activity_pending' && s.activity_logged) {
-            return false;
-        }
-
-        if (statusFilter === 'update_pending' && s.update_received) {
             return false;
         }
 
@@ -123,7 +114,7 @@ export default function TeacherDashboard() {
             </PageHeader>
 
             {/* Quick actions */}
-            <div className="mb-6 grid grid-cols-4 gap-3">
+            <div className="mb-6 grid grid-cols-3 gap-3">
                 {actions.map((a) => (
                     <Link key={a.href} href={a.href} className="flex flex-col items-center gap-2">
                         <span className={`flex size-14 items-center justify-center rounded-2xl ${a.tint}`}>
@@ -137,10 +128,9 @@ export default function TeacherDashboard() {
             </div>
 
             {/* KPIs */}
-            <div className="mb-6 grid grid-cols-2 gap-3">
+            <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
                 <StatCard label={t('students')} value={students.length} icon={CalendarCheck} />
                 <StatCard label={`${t('daily_activities')} (${t('today').toLowerCase()})`} value={activityCount} icon={CalendarCheck} />
-                <StatCard label={`${t('daily_updates')} (${t('today').toLowerCase()})`} value={updateCount} icon={BellRing} />
                 <StatCard label={t('memos')} value={memoCount} icon={FileText} />
             </div>
 
@@ -182,7 +172,6 @@ export default function TeacherDashboard() {
                         <SelectContent>
                             <SelectItem value="all">{t('all')}</SelectItem>
                             <SelectItem value="activity_pending">{t('activity_pending')}</SelectItem>
-                            <SelectItem value="update_pending">{t('update_pending')}</SelectItem>
                         </SelectContent>
                     </Select>
 
@@ -222,10 +211,6 @@ export default function TeacherDashboard() {
                                         status={s.activity_logged ? 'paid' : 'unpaid'}
                                         label={s.activity_logged ? t('activity_logged') : t('activity_pending')}
                                     />
-                                    <StatusBadge
-                                        status={s.update_received ? 'active' : 'neutral'}
-                                        label={s.update_received ? t('update_received') : t('no_update')}
-                                    />
                                 </div>
                                 <div className="mt-3">
                                     <AttendanceActions
@@ -251,7 +236,6 @@ export default function TeacherDashboard() {
                                     <TableHead>{t('name')}</TableHead>
                                     <TableHead>{t('class')}</TableHead>
                                     <TableHead>{t('daily_activities')}</TableHead>
-                                    <TableHead>{t('daily_updates')}</TableHead>
                                     <TableHead>{t('attendance')}</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -265,13 +249,6 @@ export default function TeacherDashboard() {
                                                 <StatusBadge status="paid" label={t('logged')} />
                                             ) : (
                                                 <StatusBadge status="neutral" label={t('not_logged')} />
-                                            )}
-                                        </TableCell>
-                                        <TableCell>
-                                            {s.update_received ? (
-                                                <StatusBadge status="active" label={t('received')} />
-                                            ) : (
-                                                <StatusBadge status="neutral" label={t('pending')} />
                                             )}
                                         </TableCell>
                                         <TableCell>

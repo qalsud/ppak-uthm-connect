@@ -1,5 +1,5 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, BookOpen, CalendarCheck, CreditCard, GraduationCap, History, MessagesSquare, Pill, Ruler } from 'lucide-react';
+import { ArrowLeft, BookOpen, CreditCard, GraduationCap, History, MessagesSquare, Pill, Ruler } from 'lucide-react';
 import { useState } from 'react';
 
 import PageHeader from '@/Components/page-header';
@@ -27,15 +27,6 @@ type Child = {
     centre?: string | null;
     unpaid: number;
     attendance?: AttendanceSummary;
-};
-type Update = {
-    id: number;
-    date: string;
-    arrival_time: string | null;
-    sleep_status: string;
-    bath_status: string;
-    health_status: string | null;
-    parent_notes: string | null;
 };
 type Activity = {
     id: number;
@@ -80,7 +71,6 @@ type Growth = {
 
 type Page = PageProps<{
     child: Child;
-    updates: Update[];
     activities: Activity[];
     progress: ProgressItem[];
     attendanceHistory: HistoryRow[];
@@ -93,7 +83,7 @@ type Page = PageProps<{
 export default function ParentChild() {
     const { t } = useI18n();
     const { props } = usePage<Page>();
-    const { child, updates, activities, progress, attendanceHistory, medications, growth, profile, fields } = props;
+    const { child, activities, progress, attendanceHistory, medications, growth, profile, fields } = props;
     const [paying, setPaying] = useState(false);
     const [showMed, setShowMed] = useState(false);
 
@@ -131,7 +121,7 @@ export default function ParentChild() {
                 title={child.name}
                 description={[child.centre, child.class, child.age ? `${child.age} thn` : null]
                     .filter(Boolean)
-                    .join(' · ')}
+                    .join(' Â· ')}
             >
                 <Link href="/parent">
                     <Button variant="outline" className="gap-1.5">
@@ -180,20 +170,12 @@ export default function ParentChild() {
                         role="parent"
                     />
 
-                    <div className="grid grid-cols-2 gap-2">
-                        <Link href={`/parent/daily-update?student_id=${child.id}`}>
-                            <Button variant="outline" className="h-11 w-full gap-1.5">
-                                <CalendarCheck className="size-4" />
-                                {t('daily_update')}
-                            </Button>
-                        </Link>
-                        <Link href="/parent/messages">
-                            <Button variant="outline" className="h-11 w-full gap-1.5">
-                                <MessagesSquare className="size-4" />
-                                {t('messages')}
-                            </Button>
-                        </Link>
-                    </div>
+                    <Link href="/parent/messages">
+                        <Button variant="outline" className="h-11 w-full gap-1.5">
+                            <MessagesSquare className="size-4" />
+                            {t('messages')}
+                        </Button>
+                    </Link>
                 </CardContent>
             </Card>
 
@@ -228,9 +210,9 @@ export default function ParentChild() {
                                         <div className="min-w-0">
                                             <p className="truncate text-xs font-medium">{formatDate(row.date)}</p>
                                             <p className="text-[11px] text-muted-foreground">
-                                                {t('arrived_at')}: {row.arrived_at ?? '—'} ·{' '}
-                                                {t('departed_at')}: {row.departed_at ?? '—'}
-                                                {row.temperature ? ` · ${row.temperature}°C` : ''}
+                                                {t('arrived_at')}: {row.arrived_at ?? 'â€”'} Â·{' '}
+                                                {t('departed_at')}: {row.departed_at ?? 'â€”'}
+                                                {row.temperature ? ` Â· ${row.temperature}Â°C` : ''}
                                             </p>
                                         </div>
                                         <span
@@ -241,41 +223,6 @@ export default function ParentChild() {
                                     </div>
                                 );
                             })}
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
-
-            {/* Daily updates */}
-            <Card className="mb-4 rounded-2xl border-0 shadow-sm">
-                <CardHeader className="pb-2">
-                    <CardTitle className="flex items-center gap-2 text-base">
-                        <CalendarCheck className="size-4 text-primary" />
-                        {t('daily_updates')}
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
-                    {updates.length === 0 ? (
-                        <p className="py-6 text-center text-sm text-muted-foreground">{t('no_data')}</p>
-                    ) : (
-                        <div className="space-y-2">
-                            {updates.map((u) => (
-                                <div key={u.id} className="rounded-xl bg-muted/50 px-3 py-2.5">
-                                    <div className="flex items-center justify-between text-sm">
-                                        <span className="font-medium">{u.date}</span>
-                                        <span className="text-xs text-muted-foreground">
-                                            {u.arrival_time ? `${t('arrived_at')} ${u.arrival_time}` : ''}
-                                        </span>
-                                    </div>
-                                    <p className="text-[11px] text-muted-foreground">
-                                        {t('sleep')}: {u.sleep_status} · {t('bath')}: {u.bath_status}
-                                        {u.health_status ? ` · ${t('health')}: ${u.health_status}` : ''}
-                                    </p>
-                                    {u.parent_notes && (
-                                        <p className="mt-1 text-[11px] italic">{u.parent_notes}</p>
-                                    )}
-                                </div>
-                            ))}
                         </div>
                     )}
                 </CardContent>
@@ -298,12 +245,12 @@ export default function ParentChild() {
                                 <div className="min-w-0">
                                     <p className="text-sm font-medium">
                                         {m.medicine}
-                                        {m.dosage ? ` · ${m.dosage}` : ''}
+                                        {m.dosage ? ` Â· ${m.dosage}` : ''}
                                     </p>
                                     <p className="text-[11px] text-muted-foreground">
                                         {m.date}
-                                        {m.time_due ? ` · ${m.time_due}` : ''}
-                                        {m.given_at ? ` · ${t('given_at')} ${m.given_at}` : ''}
+                                        {m.time_due ? ` Â· ${m.time_due}` : ''}
+                                        {m.given_at ? ` Â· ${t('given_at')} ${m.given_at}` : ''}
                                     </p>
                                     {m.notes && <p className="text-[11px] text-muted-foreground">{m.notes}</p>}
                                 </div>
@@ -395,7 +342,7 @@ export default function ParentChild() {
                 </CardContent>
             </Card>
 
-            {/* Child's record — identity + health, editable by the parent. */}
+            {/* Child's record â€” identity + health, editable by the parent. */}
             <div className="mb-4">
                 <StudentProfileCard profile={profile} />
                 <ChildInfoEditor childId={child.id} profile={profile} />
@@ -412,15 +359,15 @@ export default function ParentChild() {
                     <CardContent className="space-y-3">
                         <div className="grid grid-cols-3 gap-2 text-center">
                             <div className="rounded-xl bg-muted/50 py-2">
-                                <p className="text-lg font-bold">{growth[0].height_cm ?? '—'}</p>
+                                <p className="text-lg font-bold">{growth[0].height_cm ?? 'â€”'}</p>
                                 <p className="text-[10px] text-muted-foreground">{t('height_cm')}</p>
                             </div>
                             <div className="rounded-xl bg-muted/50 py-2">
-                                <p className="text-lg font-bold">{growth[0].weight_kg ?? '—'}</p>
+                                <p className="text-lg font-bold">{growth[0].weight_kg ?? 'â€”'}</p>
                                 <p className="text-[10px] text-muted-foreground">{t('weight_kg')}</p>
                             </div>
                             <div className="rounded-xl bg-muted/50 py-2">
-                                <p className="text-lg font-bold">{growth[0].bmi ?? '—'}</p>
+                                <p className="text-lg font-bold">{growth[0].bmi ?? 'â€”'}</p>
                                 <p className="text-[10px] text-muted-foreground">{t('bmi')}</p>
                             </div>
                         </div>
@@ -433,8 +380,8 @@ export default function ParentChild() {
                                     >
                                         <span>{g.date}</span>
                                         <span>
-                                            {g.height_cm ?? '—'} cm · {g.weight_kg ?? '—'} kg · {t('bmi')}{' '}
-                                            {g.bmi ?? '—'}
+                                            {g.height_cm ?? 'â€”'} cm Â· {g.weight_kg ?? 'â€”'} kg Â· {t('bmi')}{' '}
+                                            {g.bmi ?? 'â€”'}
                                         </span>
                                     </div>
                                 ))}

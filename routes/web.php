@@ -25,7 +25,6 @@ use App\Http\Controllers\Parent\ActivityController as ParentActivityController;
 use App\Http\Controllers\Parent\AttendanceController as ParentAttendanceController;
 use App\Http\Controllers\Parent\ChildController as ParentChildController;
 use App\Http\Controllers\Parent\ContactController as ParentContactController;
-use App\Http\Controllers\Parent\DailyUpdateController as ParentDailyUpdateController;
 use App\Http\Controllers\Parent\DashboardController as ParentDashboardController;
 use App\Http\Controllers\Parent\FinancialController as ParentFinancialController;
 use App\Http\Controllers\Parent\MedicationController as ParentMedicationController;
@@ -39,7 +38,6 @@ use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\Teacher\AbsenceController as TeacherAbsenceController;
 use App\Http\Controllers\Teacher\ActivityController as TeacherActivityController;
 use App\Http\Controllers\Teacher\AttendanceController as TeacherAttendanceController;
-use App\Http\Controllers\Teacher\DailyUpdateController as TeacherDailyUpdateController;
 use App\Http\Controllers\Teacher\DashboardController as TeacherDashboardController;
 use App\Http\Controllers\Teacher\GrowthController as TeacherGrowthController;
 use App\Http\Controllers\Teacher\MedicationController as TeacherMedicationController;
@@ -269,8 +267,6 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function () {
             Route::get('/register/progress/{student}/report', [TeacherProgressController::class, 'report'])->name('register.progress.report');
             Route::delete('/register/progress/{record}', [TeacherProgressController::class, 'destroy'])->name('register.progress.destroy');
 
-            Route::get('/register/daily-updates', [TeacherDailyUpdateController::class, 'index'])->name('register.daily-updates.index');
-
             Route::get('/register/messages', [TeacherMessageController::class, 'index'])->name('register.messages.index');
             Route::get('/register/messages/{conversation}', [TeacherMessageController::class, 'show'])->name('register.messages.show');
             Route::post('/register/messages/{conversation}', [TeacherMessageController::class, 'store'])->name('register.messages.store');
@@ -291,7 +287,6 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function () {
             Route::delete('/progress/group/{group}', [TeacherProgressController::class, 'destroyGroup'])->name('progress.group.destroy');
             Route::get('/progress/{student}/report', [TeacherProgressController::class, 'report'])->name('progress.report');
             Route::delete('/progress/{record}', [TeacherProgressController::class, 'destroy'])->name('progress.destroy');
-            Route::get('/daily-updates', [TeacherDailyUpdateController::class, 'index'])->name('daily-updates.index');
             Route::get('/growth', [TeacherGrowthController::class, 'index'])->name('growth.index');
             Route::post('/growth', [TeacherGrowthController::class, 'store'])->name('growth.store');
             Route::get('/attendance', [TeacherAttendanceController::class, 'index'])->name('attendance.index');
@@ -315,8 +310,6 @@ Route::middleware(['auth', 'verified', 'account.active'])->group(function () {
         ->middleware('role:parent')
         ->name('parent.')
         ->group(function () {
-            Route::get('/daily-update', [ParentDailyUpdateController::class, 'index'])->name('daily-update.index');
-            Route::post('/daily-update', [ParentDailyUpdateController::class, 'store'])->name('daily-update.store');
             Route::get('/activities', [ParentActivityController::class, 'index'])->name('activities.index');
             Route::get('/children/{student}', [ParentChildController::class, 'show'])->name('children.show');
             Route::patch('/children/{student}/profile', [ParentChildController::class, 'updateProfile'])->name('children.profile');

@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ArrowLeft, BookOpen, CalendarCheck, CalendarX, CreditCard, GraduationCap, History, Pill, Ruler, Users } from 'lucide-react';
+import { ArrowLeft, BookOpen, CalendarCheck, CalendarX, CreditCard, GraduationCap, Pill, Ruler, Users } from 'lucide-react';
 
 import PageHeader from '@/Components/page-header';
 import PhotoThumb from '@/Components/photo-thumb';
@@ -99,15 +99,6 @@ type Page = PageProps<{
     profile: StudentProfile;
     contacts: Contacts;
     attendance: HistoryRow[];
-    updates: Array<{
-        id: number;
-        date: string;
-        arrival_time: string | null;
-        sleep_status: string;
-        bath_status: string;
-        health_status: string | null;
-        parent_notes: string | null;
-    }>;
     activities: Array<{ id: number; date: string; teacher: { name: string } | null; [key: string]: unknown }>;
     progress: Progress[];
     payments: Array<{
@@ -127,7 +118,7 @@ export default function AdminStudent() {
     const { t } = useI18n();
     const lists = useLists();
     const { props } = usePage<Page>();
-    const { student, profile, contacts, attendance, updates, activities, progress, payments, absences, medications, growth, fields } =
+    const { student, profile, contacts, attendance, activities, progress, payments, absences, medications, growth, fields } =
         props;
 
     const absenceVariant = (status: string) =>
@@ -149,7 +140,7 @@ export default function AdminStudent() {
         <AppShell nav={adminNav} bottomNav={adminBottomNav} title={t('admin')}>
             <PageHeader
                 title={student.name}
-                description={`${student.class}${student.age ? ` · ${student.age}` : ''}`}
+                description={`${student.class}${student.age ? ` Â· ${student.age}` : ''}`}
             >
                 <Link href="/admin/students">
                     <Button variant="outline" className="gap-1.5">
@@ -234,8 +225,8 @@ export default function AdminStudent() {
                                         <div className="min-w-0">
                                             <p className="truncate text-xs font-medium">{formatDate(row.date)}</p>
                                             <p className="text-[11px] text-muted-foreground">
-                                                {t('arrived_at')}: {row.arrived_at ?? '—'} ·{' '}
-                                                {t('departed_at')}: {row.departed_at ?? '—'}
+                                                {t('arrived_at')}: {row.arrived_at ?? 'â€”'} Â·{' '}
+                                                {t('departed_at')}: {row.departed_at ?? 'â€”'}
                                             </p>
                                             {row.photo_override && (
                                                 <p className="text-[11px] text-amber-700">
@@ -279,11 +270,11 @@ export default function AdminStudent() {
                                 >
                                     <div className="min-w-0">
                                         <p className="text-xs font-medium">
-                                            {formatDate(a.start_date)} → {formatDate(a.end_date)}
+                                            {formatDate(a.start_date)} â†’ {formatDate(a.end_date)}
                                         </p>
                                         <p className="text-[11px] text-muted-foreground">
-                                            {t(a.type, a.type)} · {a.days} {t('absence_days')}
-                                            {a.reason ? ` · ${a.reason}` : ''}
+                                            {t(a.type, a.type)} Â· {a.days} {t('absence_days')}
+                                            {a.reason ? ` Â· ${a.reason}` : ''}
                                         </p>
                                         {a.attachments.length > 0 && (
                                             <div className="mt-1 flex flex-wrap gap-2">
@@ -332,12 +323,12 @@ export default function AdminStudent() {
                                 >
                                     <div className="min-w-0">
                                         <p className="text-xs font-medium">
-                                            {formatDate(m.date)} · {m.medicine}
+                                            {formatDate(m.date)} Â· {m.medicine}
                                             {m.dosage ? ` (${m.dosage})` : ''}
                                         </p>
                                         <p className="text-[11px] text-muted-foreground">
                                             {m.time_due ? `${t('time_due')}: ${m.time_due}` : ''}
-                                            {m.given_by ? ` · ${t('recorded_by')}: ${m.given_by}` : ''}
+                                            {m.given_by ? ` Â· ${t('recorded_by')}: ${m.given_by}` : ''}
                                             {m.given_at ? ` @ ${m.given_at}` : ''}
                                         </p>
                                         {(m.notes || m.administered_note) && (
@@ -378,13 +369,13 @@ export default function AdminStudent() {
                                     <span className="font-medium">{formatDate(g.date)}</span>
                                     <span className="flex flex-wrap items-center gap-3 text-muted-foreground">
                                         <span>
-                                            {t('height_cm')}: {g.height_cm ?? '—'}
+                                            {t('height_cm')}: {g.height_cm ?? 'â€”'}
                                         </span>
                                         <span>
-                                            {t('weight_kg')}: {g.weight_kg ?? '—'}
+                                            {t('weight_kg')}: {g.weight_kg ?? 'â€”'}
                                         </span>
                                         <span className="font-medium text-foreground">
-                                            {t('bmi')}: {g.bmi ?? '—'}
+                                            {t('bmi')}: {g.bmi ?? 'â€”'}
                                         </span>
                                     </span>
                                 </div>
@@ -423,7 +414,7 @@ export default function AdminStudent() {
                                         </span>
                                     </div>
                                     <p className="mt-1.5 text-[11px] text-muted-foreground">
-                                        {t('permata_activity')}: {listLabel(lists, 'progress_permata', p.permata_activity)} ·{' '}
+                                        {t('permata_activity')}: {listLabel(lists, 'progress_permata', p.permata_activity)} Â·{' '}
                                         {t('free_activity')}: {listLabel(lists, 'progress_free', p.free_activity)}
                                     </p>
                                     {p.photo && (
@@ -431,39 +422,6 @@ export default function AdminStudent() {
                                             <PhotoThumb photo={p.photo} size="size-20" />
                                         </div>
                                     )}
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
-
-            {/* Daily updates */}
-            <Card className="mb-4 rounded-2xl border-0 shadow-sm">
-                <CardHeader className="pb-2">
-                    <CardTitle className="flex items-center gap-2 text-base">
-                        <History className="size-4 text-primary" />
-                        {t('daily_updates')}
-                    </CardTitle>
-                </CardHeader>
-                <CardContent>
-                    {updates.length === 0 ? (
-                        <p className="py-6 text-center text-sm text-muted-foreground">{t('no_data')}</p>
-                    ) : (
-                        <div className="space-y-2">
-                            {updates.map((u) => (
-                                <div key={u.id} className="rounded-xl bg-muted/50 px-3 py-2.5 text-xs">
-                                    <div className="flex items-center justify-between">
-                                        <span className="font-medium">{formatDate(u.date)}</span>
-                                        <span className="text-muted-foreground">
-                                            {u.arrival_time ? `${t('arrived_at')} ${u.arrival_time}` : ''}
-                                        </span>
-                                    </div>
-                                    <p className="mt-1 text-muted-foreground">
-                                        {u.sleep_status} · {u.bath_status}
-                                        {u.health_status ? ` · ${u.health_status}` : ''}
-                                    </p>
-                                    {u.parent_notes && <p className="mt-1 italic">{u.parent_notes}</p>}
                                 </div>
                             ))}
                         </div>

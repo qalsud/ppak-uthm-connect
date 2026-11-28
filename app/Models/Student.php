@@ -211,6 +211,10 @@ class Student extends Model
         return $this->hasMany(DailyActivity::class);
     }
 
+    /**
+     * Legacy parent-submitted morning updates. The parent workflow has been
+     * retired; rows are retained for historical reference only.
+     */
     public function dailyUpdates(): HasMany
     {
         return $this->hasMany(DailyUpdate::class);

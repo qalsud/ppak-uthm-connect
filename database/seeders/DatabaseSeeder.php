@@ -11,7 +11,6 @@ use App\Models\AuthorisedCollector;
 use App\Models\Centre;
 use App\Models\Conversation;
 use App\Models\DailyActivity;
-use App\Models\DailyUpdate;
 use App\Models\EmergencyContact;
 use App\Models\FeeSetting;
 use App\Models\FinancialRecord;
@@ -348,16 +347,6 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // ---- Today/yesterday records for the demo child --------------------
-        DailyUpdate::create([
-            'student_id' => $demoStudent->id,
-            'date' => today()->toDateString(),
-            'arrival_time' => '07:30',
-            'sleep_status' => 'Good',
-            'bath_status' => 'Done',
-            'health_status' => 'Sihat',
-            'parent_notes' => 'Tolong beri air masak jika cuaca panas.',
-        ]);
-
         DailyActivity::create([
             'student_id' => $demoStudent->id,
             'teacher_id' => $demoTeacher->id,

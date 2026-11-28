@@ -95,10 +95,6 @@ class StudentController extends Controller
             'attendance' => Attendance::historyFor($student->id, 14)
                 ->map(fn (Attendance $a) => $a->historyRow())
                 ->values(),
-            'updates' => $student->dailyUpdates()
-                ->latest('date')
-                ->limit(5)
-                ->get(['id', 'date', 'arrival_time', 'sleep_status', 'bath_status', 'health_status', 'parent_notes']),
             'activities' => $student->dailyActivities()
                 ->with('teacher:id,name')
                 ->latest('date')
