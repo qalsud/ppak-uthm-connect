@@ -48,7 +48,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         // Stripe webhook is verified with its own signature, not CSRF.
-        $middleware->validateCsrfTokens(except: ['stripe/webhook']);
+        // CSP reports are browser POSTs without a session/CSRF token.
+        $middleware->validateCsrfTokens(except: ['stripe/webhook', 'csp-report']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

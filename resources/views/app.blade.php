@@ -30,7 +30,8 @@
         />
 
         <!-- Scripts -->
-        @routes
+        @php($cspNonce = request()->attributes->get('csp_nonce'))
+        {!! app(\Tighten\Ziggy\BladeRouteGenerator::class)->generate(null, $cspNonce) !!}
         @viteReactRefresh
         @vite(['resources/js/app.tsx', "resources/js/Pages/{$page['component']}.tsx"])
         @inertiaHead

@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\StudentContactController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\TeacherController;
 use App\Http\Controllers\Admin\TrashController;
+use App\Http\Controllers\CspReportController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MessageController as MessageOpsController;
 use App\Http\Controllers\NotificationsController;
@@ -74,6 +75,12 @@ Route::get('/', function () {
 // Public photo for a live landing notice. Authorization lives in the controller.
 Route::get('/landing/notices/{memo}/photos/{photo}', [PhotoController::class, 'publicMemo'])
     ->name('landing.memo-photos.show');
+
+// Browser CSP violation reports. No session/CSRF token is available here;
+// the controller only logs a bounded, sanitised subset of the payload.
+Route::post('/csp-report', CspReportController::class)
+    ->middleware('throttle:120,1')
+    ->name('csp.report');
 
 // Language switch (public - sets session locale)
 Route::get('/locale/{locale}', [LocaleController::class, 'switch'])
