@@ -50,24 +50,16 @@ use App\Http\Controllers\Teacher\ProgressController as TeacherProgressController
 use App\Models\Memo;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 // Public landing
 Route::get('/', function () {
     $announcements = Memo::query()
         ->publicLanding()
-        ->limit(3)
-        ->get(['id', 'title', 'description', 'publish_at', 'created_at', 'is_pinned'])
-        ->map(fn (Memo $memo) => [
-            'id' => $memo->id,
-            'title' => $memo->title,
-            'excerpt' => Str::limit($memo->description, 180),
-            'description' => $memo->description,
-            'date' => ($memo->publish_at ?? $memo->created_at)?->toDateString(),
-            'pinned' => $memo->is_pinned,
-        ])
-        ->values();
+        ->with('attachments')
+        ->limit(max(1, (int) config('landing.notice_limit', 6)))
+        ->get()
+        ->map(fn (Memo $memo) => $memo->publicLandingPayload());
 
     return Inertia::render('Welcome', [
         'canLogin' => Route::has('login'),
@@ -75,8 +67,13 @@ Route::get('/', function () {
         'laravelVersion' => Application::VERSION,
         'phpVersion' => PHP_VERSION,
         'announcements' => $announcements,
+        'carouselInterval' => max(3000, (int) config('landing.carousel_interval', 8000)),
     ]);
 });
+
+// Public photo for a live landing notice. Authorization lives in the controller.
+Route::get('/landing/notices/{memo}/photos/{photo}', [PhotoController::class, 'publicMemo'])
+    ->name('landing.memo-photos.show');
 
 // Language switch (public - sets session locale)
 Route::get('/locale/{locale}', [LocaleController::class, 'switch'])

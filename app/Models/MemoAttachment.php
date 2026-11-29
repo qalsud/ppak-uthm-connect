@@ -38,6 +38,31 @@ class MemoAttachment extends Model
         return 'memo.photos.show';
     }
 
+    /** Public landing photo URL, safe for unauthenticated visitors. */
+    public function publicUrl(bool $thumbnail = false): string
+    {
+        $parameters = [
+            'memo' => $this->memo_id,
+            'photo' => $this->id,
+        ];
+
+        if ($thumbnail && $this->thumb_path) {
+            $parameters['variant'] = 'thumb';
+        }
+
+        return route('landing.memo-photos.show', $parameters);
+    }
+
+    /** @return array{id: int, url: string, thumb: string} */
+    public function publicLandingPayload(): array
+    {
+        return [
+            'id' => $this->id,
+            'url' => $this->publicUrl(),
+            'thumb' => $this->publicUrl(true),
+        ];
+    }
+
     public function memo(): BelongsTo
     {
         return $this->belongsTo(Memo::class);

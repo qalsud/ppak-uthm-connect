@@ -79,6 +79,19 @@ class PhotoController extends Controller
         return $this->streamStored($photo);
     }
 
+    /**
+     * A photo on a live public landing notice. This is deliberately separate
+     * from the authenticated memo route: it checks the notice is public and
+     * inside its publish/expiry window, then serves the image publicly.
+     */
+    public function publicMemo(Memo $memo, MemoAttachment $photo): StreamedResponse
+    {
+        abort_unless($photo->memo_id === $memo->id, 404);
+        abort_unless($memo->isPublicLandingLive(), 404);
+
+        return $this->streamStored($photo, public: true);
+    }
+
     /** Authorised collector's photo (staff only — used for verification). */
     public function collector(Request $request, AuthorisedCollector $collector): StreamedResponse
     {
@@ -158,8 +171,10 @@ class PhotoController extends Controller
     }
 
     /** Stream a stored image (or its thumbnail) from the private disk. */
-    private function streamStored(AttendancePhoto|ProgressPhoto|ProgressGroupPhoto|MessageAttachment|MemoAttachment $photo): StreamedResponse
-    {
+    private function streamStored(
+        AttendancePhoto|ProgressPhoto|ProgressGroupPhoto|MessageAttachment|MemoAttachment $photo,
+        bool $public = false,
+    ): StreamedResponse {
         $path = request()->query('variant') === 'thumb' && $photo->thumb_path
             ? $photo->thumb_path
             : $photo->path;
@@ -170,7 +185,7 @@ class PhotoController extends Controller
 
         return $disk->response($path, null, [
             'Content-Type' => 'image/jpeg',
-            'Cache-Control' => 'private, max-age=86400',
+            'Cache-Control' => $public ? 'public, max-age=300' : 'private, max-age=86400',
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }

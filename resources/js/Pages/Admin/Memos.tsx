@@ -300,6 +300,25 @@ export default function Memos({
                     />
                 </FormField>
 
+                <FormField label={t('description')} error={form.errors.description}>
+                    <Textarea
+                        rows={6}
+                        value={form.data.description}
+                        onChange={(e) => form.setData('description', e.target.value)}
+                    />
+                </FormField>
+
+                <FormField label={t('photos')} error={form.errors.attachments}>
+                    <PhotoPicker
+                        files={form.data.attachments}
+                        onChange={(files) => form.setData('attachments', files)}
+                        existing={editing?.photos ?? []}
+                        removed={form.data.remove_attachments}
+                        onToggleExisting={toggleExistingPhoto}
+                        max={MAX_PHOTOS}
+                    />
+                </FormField>
+
                 <FormCheckbox
                     label={t('memo_public')}
                     description={t('memo_public_hint')}
@@ -310,26 +329,18 @@ export default function Memos({
                             is_public: checked,
                             audience: checked ? 'all' : form.data.audience,
                             class: checked ? '' : form.data.class,
-                            attachments: checked ? [] : form.data.attachments,
-                            // A public notice is text-only: clear existing
-                            // photos in the same save so the update is valid.
-                            remove_attachments: checked
-                                ? (editing?.photos ?? []).map((photo) => photo.id)
-                                : [],
                         });
                     }}
                 />
 
+                {form.data.is_public && (
+                    <p className="rounded-xl bg-amber-50 p-3 text-[11px] text-amber-800">
+                        {t('memo_public_photos_warning')}
+                    </p>
+                )}
+
                 {form.data.is_public ? (
                     <>
-                        <FormField label={t('description')} error={form.errors.description}>
-                            <Textarea
-                                rows={6}
-                                value={form.data.description}
-                                onChange={(e) => form.setData('description', e.target.value)}
-                            />
-                        </FormField>
-
                         <FormGrid>
                             <FormField
                                 label={t('memo_publish_at')}
@@ -361,22 +372,6 @@ export default function Memos({
                             checked={form.data.is_pinned}
                             onChange={(checked) => form.setData('is_pinned', checked)}
                         />
-
-                        <FormCheckbox
-                            label={t('memo_notify_users')}
-                            description={t('memo_notify_users_hint')}
-                            checked={form.data.notify_users}
-                            onChange={(checked) => form.setData('notify_users', checked)}
-                        />
-
-                        <p className="rounded-xl bg-muted p-3 text-[11px] text-muted-foreground">
-                            {t('memo_public_text_only_note')}
-                            {editing && editing.photos.length > 0 && (
-                                <span className="mt-1 block font-medium text-amber-700">
-                                    {t('memo_public_photos_removed')}
-                                </span>
-                            )}
-                        </p>
                     </>
                 ) : (
                     <>
@@ -417,34 +412,15 @@ export default function Memos({
                                 </Select>
                             </FormField>
                         )}
-
-                        <FormField label={t('description')} error={form.errors.description}>
-                            <Textarea
-                                rows={6}
-                                value={form.data.description}
-                                onChange={(e) => form.setData('description', e.target.value)}
-                            />
-                        </FormField>
-
-                        <FormField label={t('photos')} error={form.errors.attachments}>
-                            <PhotoPicker
-                                files={form.data.attachments}
-                                onChange={(files) => form.setData('attachments', files)}
-                                existing={editing?.photos ?? []}
-                                removed={form.data.remove_attachments}
-                                onToggleExisting={toggleExistingPhoto}
-                                max={MAX_PHOTOS}
-                            />
-                        </FormField>
-
-                        <FormCheckbox
-                            label={t('memo_notify_users')}
-                            description={t('memo_notify_users_hint')}
-                            checked={form.data.notify_users}
-                            onChange={(checked) => form.setData('notify_users', checked)}
-                        />
                     </>
                 )}
+
+                <FormCheckbox
+                    label={t('memo_notify_users')}
+                    description={t('memo_notify_users_hint')}
+                    checked={form.data.notify_users}
+                    onChange={(checked) => form.setData('notify_users', checked)}
+                />
             </FormDialog>
 
             <ConfirmDialog

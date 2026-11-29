@@ -6,6 +6,7 @@ use App\Models\Memo;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 function landingAdmin(): User
@@ -54,7 +55,8 @@ test('the landing page only lists live public announcements', function () {
         ->where('announcements.0.id', $pinned->id)
         ->where('announcements.0.title', 'Pinned notice')
         ->where('announcements.0.pinned', true)
-        ->where('announcements.1.title', 'Latest notice'));
+        ->where('announcements.1.title', 'Latest notice')
+        ->where('carouselInterval', 8000));
 });
 
 test('a public memo is normalised to the everyone audience and no class or centre', function () {
@@ -87,19 +89,109 @@ test('a public memo is normalised to the everyone audience and no class or centr
         ->and($memo->publish_at)->not->toBeNull();
 });
 
-test('a public memo cannot carry photos', function () {
+test('a public memo can carry photos and serve them on the landing board', function () {
     Notification::fake();
+    Storage::fake('attendance');
+    config()->set('media.disk', 'attendance');
 
     $this->actingAs(landingAdmin())
         ->post(route('admin.memos.store'), [
-            'title' => 'Photo notice',
-            'description' => 'This should not be public with a photo.',
+            'title' => 'Open day',
+            'description' => 'Join us for our open day.',
             'is_public' => true,
             'attachments' => [UploadedFile::fake()->image('notice.jpg')],
         ])
-        ->assertSessionHasErrors('is_public');
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
 
-    expect(Memo::count())->toBe(0);
+    $memo = Memo::firstOrFail();
+    $photo = $memo->attachments()->firstOrFail();
+
+    expect($memo->is_public)->toBeTrue()
+        ->and($memo->attachments)->toHaveCount(1);
+
+    $this->get('/')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('announcements', 1)
+            ->has('announcements.0.photos', 1)
+            ->where('announcements.0.photos.0.id', $photo->id)
+            ->where('announcements.0.photos.0.url', route('landing.memo-photos.show', [
+                'memo' => $memo,
+                'photo' => $photo,
+            ])));
+
+    $this->get(route('landing.memo-photos.show', [
+        'memo' => $memo,
+        'photo' => $photo,
+    ]))->assertOk();
+});
+
+test('public notice photos are only served while the notice is live and public', function () {
+    Notification::fake();
+    Storage::fake('attendance');
+    config()->set('media.disk', 'attendance');
+
+    $this->actingAs(landingAdmin())
+        ->post(route('admin.memos.store'), [
+            'title' => 'Live notice',
+            'description' => 'This notice is live.',
+            'is_public' => true,
+            'attachments' => [UploadedFile::fake()->image('live.jpg')],
+        ])
+        ->assertRedirect();
+
+    $live = Memo::firstOrFail();
+    $livePhoto = $live->attachments()->firstOrFail();
+
+    $this->get(route('landing.memo-photos.show', [
+        'memo' => $live,
+        'photo' => $livePhoto,
+    ]))->assertOk();
+
+    $live->update(['expires_at' => now()->subMinute()]);
+
+    $this->get(route('landing.memo-photos.show', [
+        'memo' => $live,
+        'photo' => $livePhoto,
+    ]))->assertNotFound();
+
+    $this->actingAs(landingAdmin())
+        ->post(route('admin.memos.store'), [
+            'title' => 'Internal notice',
+            'description' => 'This notice is not public.',
+            'is_public' => false,
+            'attachments' => [UploadedFile::fake()->image('internal.jpg')],
+        ])
+        ->assertRedirect();
+
+    $internal = Memo::query()->where('title', 'Internal notice')->firstOrFail();
+    $internalPhoto = $internal->attachments()->firstOrFail();
+
+    $this->get(route('landing.memo-photos.show', [
+        'memo' => $internal,
+        'photo' => $internalPhoto,
+    ]))->assertNotFound();
+});
+
+test('an existing public memo can gain a photo when edited', function () {
+    Notification::fake();
+    Storage::fake('attendance');
+    config()->set('media.disk', 'attendance');
+
+    $memo = landingMemo();
+
+    $this->actingAs(landingAdmin())
+        ->put(route('admin.memos.update', $memo), [
+            'title' => $memo->title,
+            'description' => $memo->description,
+            'is_public' => true,
+            'attachments' => [UploadedFile::fake()->image('poster.jpg')],
+        ])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($memo->fresh()->attachments)->toHaveCount(1);
 });
 
 test('a public memo must expire after it is published', function () {

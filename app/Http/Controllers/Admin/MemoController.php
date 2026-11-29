@@ -111,21 +111,6 @@ class MemoController extends Controller
         $data['notify_users'] = (bool) ($data['notify_users'] ?? true);
 
         if ($data['is_public']) {
-            $memo = $request->route('memo');
-
-            // Only count photos that will remain after this request.
-            $remove = collect((array) $request->input('remove_attachments', []))
-                ->map(fn ($id) => (int) $id);
-            $remaining = $memo instanceof Memo
-                ? $memo->attachments()->whereNotIn('id', $remove)->count()
-                : 0;
-
-            if ($request->hasFile('attachments') || $remaining > 0) {
-                throw ValidationException::withMessages([
-                    'is_public' => __('approval.public_memo_text_only'),
-                ]);
-            }
-
             $data['audience'] = 'all';
             $data['class'] = null;
             $data['centre_id'] = null;

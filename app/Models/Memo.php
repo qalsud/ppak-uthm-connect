@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class Memo extends Model
 {
@@ -140,5 +141,42 @@ class Memo extends Model
             // NULL publish_at means "live now"; fall back to the creation time
             // so ordering is identical on SQLite and PostgreSQL.
             ->orderByRaw('COALESCE(publish_at, created_at) DESC');
+    }
+
+    /** Whether this memo is currently visible on the public landing page. */
+    public function isPublicLandingLive(): bool
+    {
+        if (! $this->is_public) {
+            return false;
+        }
+
+        if ($this->publish_at !== null && $this->publish_at->isFuture()) {
+            return false;
+        }
+
+        return $this->expires_at === null || $this->expires_at->isFuture();
+    }
+
+    /**
+     * The public-safe payload for the landing notice board. Internal fields
+     * (audience, centre, class, author) are deliberately omitted, and photos
+     * use the dedicated public route rather than the authenticated memo route.
+     *
+     * @return array<string, mixed>
+     */
+    public function publicLandingPayload(): array
+    {
+        return [
+            'id' => $this->id,
+            'title' => $this->title,
+            'excerpt' => Str::limit($this->description, 180),
+            'description' => $this->description,
+            'date' => ($this->publish_at ?? $this->created_at)?->toDateString(),
+            'pinned' => $this->is_pinned,
+            'photos' => $this->attachments
+                ->map(fn (MemoAttachment $photo) => $photo->publicLandingPayload())
+                ->values()
+                ->all(),
+        ];
     }
 }

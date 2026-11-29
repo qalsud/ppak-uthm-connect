@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import LanguageSwitcher from '@/Components/language-switcher';
 import BrandLockup from '@/Components/brand-lockup';
+import LandingNoticeCarousel, { type LandingNotice } from '@/Components/landing-notice-carousel';
 import Logo from '@/Components/logo';
 import { Button } from '@/Components/ui/button';
 import {
@@ -18,28 +19,21 @@ import { useI18n } from '@/lib/i18n';
 import { homePathFor } from '@/lib/navigation';
 import type { PageProps } from '@/types';
 
-type Announcement = {
-    id: number;
-    title: string;
-    excerpt: string;
-    description: string;
-    date: string | null;
-    pinned: boolean;
-};
+type PagePropsWithNotices = PageProps<{
+    announcements?: LandingNotice[];
+    carouselInterval?: number;
+}>;
 
 export default function Welcome({
     auth,
     announcements = [],
-}: PageProps<{ announcements?: Announcement[] }>) {
+    carouselInterval,
+}: PagePropsWithNotices) {
     const { t } = useI18n();
     const [menuOpen, setMenuOpen] = useState(false);
-    const [activeNotice, setActiveNotice] = useState<Announcement | null>(null);
+    const [activeNotice, setActiveNotice] = useState<LandingNotice | null>(null);
 
     const dashboardHref = homePathFor(auth.user);
-    const featured = announcements.find((notice) => notice.pinned) ?? announcements[0];
-    const otherNotices = featured
-        ? announcements.filter((notice) => notice.id !== featured.id)
-        : [];
 
     const audiences = [
         {
@@ -221,9 +215,9 @@ export default function Welcome({
                     </div>
                 </section>
 
-                {/* Notice board — public, text-only announcements. Kept in normal
+                {/* Notice board — public announcements with photos. Kept in normal
                     page flow so it never competes with the PWA install banner. */}
-                {featured && (
+                {announcements.length > 0 && (
                     <section id="news" className="border-b bg-[#f7f8fa] py-10 sm:py-14">
                         <div className="mx-auto max-w-6xl px-4 sm:px-6">
                             <div className="flex items-center gap-2.5">
@@ -240,64 +234,12 @@ export default function Welcome({
                                 </div>
                             </div>
 
-                            <div className="mt-5 space-y-3 sm:mt-6 sm:space-y-4">
-                                <button
-                                    type="button"
-                                    onClick={() => setActiveNotice(featured)}
-                                    className="group flex w-full flex-col rounded-2xl border border-brand-navy/15 bg-white p-5 text-left shadow-sm transition-shadow hover:shadow-md sm:p-6"
-                                >
-                                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-muted-foreground">
-                                        {featured.pinned && (
-                                            <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-accent-foreground">
-                                                <Pin className="size-3" />
-                                                {t('landing.news_pinned')}
-                                            </span>
-                                        )}
-                                        <span>{formatDate(featured.date)}</span>
-                                    </div>
-                                    <h3 className="mt-2 text-base font-semibold leading-snug transition-colors group-hover:text-primary sm:text-lg">
-                                        {featured.title}
-                                    </h3>
-                                    <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-muted-foreground">
-                                        {featured.excerpt}
-                                    </p>
-                                    <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary">
-                                        {t('landing.news_read_more')}
-                                        <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-                                    </span>
-                                </button>
-
-                                {otherNotices.length > 0 && (
-                                    <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
-                                        {otherNotices.map((notice) => (
-                                            <button
-                                                key={notice.id}
-                                                type="button"
-                                                onClick={() => setActiveNotice(notice)}
-                                                className="group flex flex-col rounded-2xl border bg-white p-4 text-left transition-shadow hover:shadow-md sm:p-5"
-                                            >
-                                                <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-muted-foreground">
-                                                    {notice.pinned && (
-                                                        <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-accent-foreground">
-                                                            <Pin className="size-3" />
-                                                            {t('landing.news_pinned')}
-                                                        </span>
-                                                    )}
-                                                    <span>{formatDate(notice.date)}</span>
-                                                </div>
-                                                <h3 className="mt-1.5 font-semibold leading-snug transition-colors group-hover:text-primary">
-                                                    {notice.title}
-                                                </h3>
-                                                <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
-                                                    {notice.excerpt}
-                                                </p>
-                                                <span className="mt-auto pt-2 text-xs font-semibold text-primary">
-                                                    {t('landing.news_read_more')}
-                                                </span>
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
+                            <div className="mt-5 sm:mt-6">
+                                <LandingNoticeCarousel
+                                    notices={announcements}
+                                    interval={carouselInterval}
+                                    onOpen={setActiveNotice}
+                                />
                             </div>
                         </div>
                     </section>
@@ -452,6 +394,30 @@ export default function Welcome({
                                 <span>{formatDate(activeNotice?.date)}</span>
                             </DialogDescription>
                         </DialogHeader>
+                        {activeNotice?.photos && activeNotice.photos.length > 0 && (
+                            <div
+                                className={`grid gap-2 border-b bg-muted/30 p-3 ${
+                                    activeNotice.photos.length > 1 ? 'sm:grid-cols-2' : ''
+                                }`}
+                            >
+                                {activeNotice.photos.map((photo, index) => (
+                                    <a
+                                        key={photo.id}
+                                        href={photo.url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="overflow-hidden rounded-lg border bg-white"
+                                    >
+                                        <img
+                                            src={photo.url}
+                                            alt={`${activeNotice.title} ${index + 1}`}
+                                            loading="lazy"
+                                            className="aspect-video w-full object-cover"
+                                        />
+                                    </a>
+                                ))}
+                            </div>
+                        )}
                         <div className="max-h-[60vh] overflow-y-auto whitespace-pre-wrap px-6 py-5 text-sm leading-relaxed text-muted-foreground">
                             {activeNotice?.description}
                         </div>
