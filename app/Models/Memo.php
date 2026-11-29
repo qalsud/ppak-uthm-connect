@@ -65,6 +65,7 @@ class Memo extends Model
         return $this->belongsTo(Centre::class);
     }
 
+    /** @return HasMany<MemoAttachment, $this> */
     public function attachments(): HasMany
     {
         return $this->hasMany(MemoAttachment::class);

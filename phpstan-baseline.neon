@@ -577,12 +577,6 @@ parameters:
 			path: app/Models/MedicationRequest.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array, Closure\(App\\Models\\MemoAttachment\)\: array given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Models/Memo.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\MemoAttachment\:\:\$note\.$#'
 			identifier: property.notFound
 			count: 1
