@@ -9,6 +9,18 @@ production configuration visible in the repository.
 demo. Several high-value hardening fixes were applied; the remaining items are operational or
 defence-in-depth.
 
+> **Status update (29 Nov 2026).** Since this audit:
+> - **Report-only CSP is live** with a per-request nonce, `Reporting-Endpoints` and `/csp-report`;
+>   enforcement is pending a clean report review.
+> - **Minimal branch protection** is applied to `main` (force-push and deletion blocked, admins
+>   included); required PR/CI checks are not enabled yet.
+> - **Live nginx hardening is applied** (`server_tokens off`, proxy `X-Forwarded-For` overwrite) and
+>   **session/history encryption is on**.
+> - Mail is still `MAIL_MAILER=log`, the live session lifetime is still 120 minutes, and off-site
+>   encrypted backups are deferred by decision.
+>
+> The findings below remain the November 2026 snapshot; see `HANDOFF.md` for current status.
+
 > This report deliberately contains no passwords, tokens, `.env` values or private keys.
 
 ---
@@ -26,9 +38,9 @@ defence-in-depth.
 | `Permissions-Policy` | PASS — camera, microphone, geolocation disabled |
 | `X-Powered-By` | PASS — removed from live responses after the 26 Nov deploy |
 | Security headers on 404/error pages | PASS — headers now present on live error responses |
-| `Content-Security-Policy` | **FAIL** — no CSP yet (see residual risks) |
+| `Content-Security-Policy` | **PASS (report-only)** — nonce, `Reporting-Endpoints` and `/csp-report` live; enforcement pending clean reports |
 | `APP_DEBUG` | PASS — 404 responses show no debug/stack trace |
-| `Server` banner | **WARNING** — nginx version still visible; `server_tokens off` added to the template, live reload pending |
+| `Server` banner | **PASS** — nginx version hidden; `server_tokens off` is live |
 
 ---
 
@@ -60,8 +72,8 @@ defence-in-depth.
 - **PASS** `APP_KEY` is set per environment and `.env` is never committed.
 - **PASS** Password reset and email verification use Laravel's signed/token flows.
 - **PASS** Stripe secret and webhook secret live only in `.env` / GitHub secrets.
-- **WARNING** `SESSION_ENCRYPT` and `INERTIA_ENCRYPT_HISTORY` are false in the current live `.env`.
-  The server example now sets both to true; apply them to the live `.env` when convenient.
+- **PASS (updated 29 Nov 2026)** `SESSION_ENCRYPT` and `INERTIA_ENCRYPT_HISTORY` are now enabled in
+  the live `.env`; the November audit found both false.
 - **WARNING** Backups are stored unencrypted on the same VPS. Copy them off-site and encrypt them
   with `age`/GPG for a real disaster-recovery posture.
 
@@ -101,8 +113,8 @@ defence-in-depth.
   `X-Forwarded-For` with `$remote_addr`.
 - **PASS** No CORS config is needed because there are no public API routes. Stripe webhook is a
   server-to-server callback, not a browser CORS request.
-- **WARNING** Live nginx still needs the template change applied (`X-Forwarded-For $remote_addr`
-  and `server_tokens off`) and a reload.
+- **PASS (applied 29 Nov 2026)** Live nginx overwrites `X-Forwarded-For` with `$remote_addr` and
+  sets `server_tokens off`; the live `Server` header no longer exposes the version.
 
 ### A06 — Vulnerable & Outdated Components
 
@@ -169,9 +181,10 @@ defence-in-depth.
   not cache HTML, Inertia payloads, messages, child data or API responses.
 - **PASS** CSRF token and XSRF cookie remain active; Inertia uses its normal XSRF flow.
 - **PASS** Security headers are now applied globally, including error responses.
-- **WARNING** No CSP. The app uses Ziggy inline routes and inline Tailwind/Radix styles, so a strict
-  policy needs nonces (`Vite::useCspNonce()` and a Ziggy nonce) before enforcement. A report-only
-  policy is the safe next step.
+- **PASS (report-only)** CSP is implemented in report-only mode with a per-request nonce for
+  Ziggy/Vite, a `Reporting-Endpoints` header and a rate-limited `/csp-report` endpoint. `style-src`
+  still allows inline styles because Radix menus/dialogs use them. Enforcement is pending a clean
+  report review.
 
 ---
 
@@ -236,19 +249,10 @@ production build pass; `composer audit` and `npm audit` both report zero advisor
 
 ## 6. Remaining operational actions
 
-1. **Apply the nginx template change on the live server** and reload nginx:
+1. **Applied.** The nginx template change is live (`proxy_set_header X-Forwarded-For $remote_addr;`
+   and `server_tokens off`); the live `Server` header no longer exposes the nginx version.
 
-   ```bash
-   sudo nano /etc/nginx/sites-available/ppakuthm.com.conf
-   # in the app server block:
-   # proxy_set_header X-Forwarded-For $remote_addr;
-   # server_tokens off;
-   sudo nginx -t && sudo systemctl reload nginx
-   ```
-
-   This is the only remaining piece of the proxy-spoofing fix; the Laravel side is already deployed.
-
-2. **Add these to the live `.env`** when the demo is not in progress:
+2. **Applied (29 Nov 2026).** The live `.env` now enables:
 
    ```ini
    SESSION_ENCRYPT=true
@@ -260,13 +264,15 @@ production build pass; `composer audit` and `npm audit` both report zero advisor
 3. **Configure mail** before relying on self-service password resets, or keep resetting demo
    passwords through the admin panel / tinker.
 
-4. **Add branch protection** for `main` requiring the three CI checks. `AUTO_DEPLOY=true` currently
-   deploys any direct push that passes CI.
+4. **Minimal protection applied (29 Nov 2026).** `main` now blocks force-pushes and deletion with
+   admins included. Requiring a pull request plus the three CI checks remains optional; note that it
+   would also stop direct auto-deploys.
 
 5. **Pin GitHub Actions to commit SHAs** and keep the deploy key restricted to the forced command.
 
-6. **Move backups off-site** (S3/R2/another host) and encrypt them; the current backups share the VPS
-   with the database.
+6. **Off-site encrypted backups deferred by decision (29 Nov 2026).** Hostinger's weekly VPS backups
+   are stored separately but are not encrypted at rest; keep a manual encrypted copy before risky
+   changes and revisit automation if real PPAK data is in use.
 
 ---
 
@@ -285,13 +291,15 @@ production build pass; `composer audit` and `npm audit` both report zero advisor
 - Broadcasting authentication requires a session.
 
 ### Remaining warnings
-- No CSP yet (needs nonce work because of Ziggy inline routes and inline styles).
-- Live nginx still needs the template change and reload.
-- Live `.env` still has session/history encryption off.
+- CSP is report-only; enforcement is pending a clean report review.
+- Live nginx hardening (`server_tokens off`, `X-Forwarded-For` overwrite) is applied.
+- Session/history encryption is live (29 Nov 2026).
 - Password reset emails go to logs while `MAIL_MAILER=log`.
-- Branch protection and GitHub Action SHA pinning are not configured.
-- Backups are on the same VPS and unencrypted.
+- Minimal branch protection is applied; required PR/CI checks and Action SHA pinning remain.
+- Live session lifetime is still 120 minutes.
+- Off-site encrypted backups are deferred by decision.
 - Same-class teachers can edit each other's progress records.
 
-No issue was found that should block the demo. The highest-value residual action is applying the
-nginx proxy-header change; the Laravel code already contains the matching trust configuration.
+No issue was found that should block the demo. The highest-value residual actions are **CSP
+enforcement after a clean report review** and **real mail delivery**; the Laravel/nginx hardening is
+already deployed.
