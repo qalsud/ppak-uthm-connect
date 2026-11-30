@@ -91,17 +91,32 @@ return new class extends Migration
             }
         });
 
+        // Add the replacement unique index BEFORE dropping the old one.
+        // MySQL uses this index to satisfy the student_id foreign key, so
+        // dropping the old index first fails with error 1553 on a fresh
+        // MySQL install.
+        Schema::table('financial_records', function (Blueprint $table) {
+            $table->unique(['student_id', 'billing_year', 'billing_month']);
+        });
+
         Schema::table('financial_records', function (Blueprint $table) {
             $table->dropUnique(['student_id', 'month']);
-            $table->unique(['student_id', 'billing_year', 'billing_month']);
         });
     }
 
     public function down(): void
     {
+        // Reverse the order for the same reason: keep an index on student_id
+        // available while the foreign key still exists.
+        Schema::table('financial_records', function (Blueprint $table) {
+            $table->unique(['student_id', 'month']);
+        });
+
         Schema::table('financial_records', function (Blueprint $table) {
             $table->dropUnique(['student_id', 'billing_year', 'billing_month']);
-            $table->unique(['student_id', 'month']);
+        });
+
+        Schema::table('financial_records', function (Blueprint $table) {
             $table->dropConstrainedForeignId('billing_run_id');
             $table->dropUnique(['invoice_no']);
             $table->dropColumn([

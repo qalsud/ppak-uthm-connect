@@ -21,6 +21,7 @@ use App\Models\MedicationRequest;
 use App\Models\Memo;
 use App\Models\Message;
 use App\Models\Payment;
+use App\Models\ProgressGroupActivity;
 use App\Models\ProgressRecord;
 use App\Models\Student;
 use App\Models\User;
@@ -74,10 +75,13 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // ---- Teachers ------------------------------------------------------
+        // The demo teacher owns the 5tahun class at Khalifah Junior. All three
+        // children of the demo parent are in that class, so the parent,
+        // teacher and admin logins all describe the same family.
         $teacherData = [
-            ['Nurul Syazana binti Abdu Ghani', 'teacher@ppakuthm.com', '950120-03-5512', '0111234567', '6bintang'],
-            ['Farha Nur binti Ismail', 'farha@example.com', '930408-02-5524', '0128765432', '5tahun'],
-            ['Ahmad Zaki bin Osman', 'zaki@example.com', '910911-14-5549', '0135557788', '5tahun'],
+            ['Nurul Syazana binti Abdu Ghani', 'teacher@ppakuthm.com', '950120-03-5512', '0111234567', '5tahun'],
+            ['Farha Nur binti Ismail', 'farha@example.com', '930408-02-5524', '0128765432', '6bintang'],
+            ['Ahmad Zaki bin Osman', 'zaki@example.com', '910911-14-5549', '0135557788', '6bintang'],
             ['Siti Hajar binti Mohamad Asbar', 'hajar@example.com', '960223-06-5535', '0147778899', '5tahun'],
         ];
 
@@ -120,9 +124,13 @@ class DatabaseSeeder extends Seeder
         $demoParent = $parents->first();
 
         // ---- Children (child name + bin/binti <father>) --------------------
+        // The demo parent's three children are deliberately all in the demo
+        // teacher's 5tahun class at Khalifah Junior. The pending parent's
+        // child is in the same class, so approving that account reveals a
+        // complete parent/child/teacher chain instead of an empty dashboard.
         // [parent index, name, age, class, gender, extra profile fields]
         $childData = [
-            [0, 'Muhammad Adam bin Ahmad Faizal', 6, '6bintang', 'male', [
+            [0, 'Muhammad Adam bin Ahmad Faizal', 6, '5tahun', 'male', [
                 'mykid' => '200314-01-0521', 'allergies' => 'Peanuts, shellfish',
                 'blood_type' => 'O+', 'immunisation_status' => 'complete',
                 'doctor_name' => 'Dr. Tan Wei Ming', 'doctor_phone' => '07-434 1122',
@@ -294,11 +302,16 @@ class DatabaseSeeder extends Seeder
         }
 
         // ---- Memos ---------------------------------------------------------
+        // Two memos are also published to the public landing notice board;
+        // the Taska memo stays internal so both paths are visible in testing.
         Memo::create([
             'author_id' => $admin->id,
             'centre_id' => $khalifah?->id,
             'title' => 'Sambutan Hari Kanak-Kanak — "Bintang Kecil Bersinar"',
             'description' => "Tarikh: 23 Oktober 2025 (Khamis)\nMasa: 8:30 pagi – 12:00 tengah hari\nTempat: Dewan Serbaguna, PPAK UTHM\n\nAcara ini bertujuan meraikan setiap kanak-kanak. Program dimulakan dengan perarakan kostum, persembahan nyanyian dan tarian, sukaneka ringan, serta sesi bercerita.",
+            'is_public' => true,
+            'publish_at' => now()->subDays(2),
+            'is_pinned' => true,
         ]);
 
         Memo::create([
@@ -306,6 +319,8 @@ class DatabaseSeeder extends Seeder
             'centre_id' => $khalifah?->id,
             'title' => 'Karnival Mini Merdeka — "Saya Sayang Malaysia"',
             'description' => "Tarikh: 28 Ogos 2025 (Khamis)\nMasa: 9:00 pagi – 11:30 pagi\nTempat: PPAK UTHM\n\nPerarakan dengan bendera kecil, nyanyian lagu patriotik, bengkel kraf dan kuiz mudah untuk menyemai semangat patriotik.",
+            'is_public' => true,
+            'publish_at' => now()->subDay(),
         ]);
 
         Memo::create([
@@ -370,6 +385,32 @@ class DatabaseSeeder extends Seeder
             'status' => 'unpaid',
         ]);
 
+        // Invoices for the other two siblings and the pending parent's child,
+        // so the parent dashboard has a real multi-child balance and family
+        // checkout can select more than one invoice.
+        foreach ([1, 2, 6] as $index) {
+            FinancialRecord::create([
+                'student_id' => $students[$index]->id,
+                'month' => 'June',
+                'due_on' => Carbon::parse('7 June '.now()->year)->toDateString(),
+                'overtime_hours' => 0,
+                'amount' => 310.00,
+                'status' => 'unpaid',
+            ]);
+        }
+
+        // One paid month for the second child, giving the family a receipt
+        // alongside the outstanding June invoices.
+        FinancialRecord::create([
+            'student_id' => $students[1]->id,
+            'month' => 'May',
+            'due_on' => Carbon::parse('7 May '.now()->year)->toDateString(),
+            'overtime_hours' => 0,
+            'amount' => 310.00,
+            'status' => 'paid',
+            'paid_on' => Carbon::parse('5 May '.now()->year)->toDateString(),
+        ]);
+
         // Give legacy/demo fee records a visible line item so the itemised
         // invoice and receipt screens have something to show on a fresh seed.
         $defaultFeeItem = FeeItem::query()->active()->where('category', 'tuition')->orderBy('sort_order')->first();
@@ -424,7 +465,11 @@ class DatabaseSeeder extends Seeder
                 ]);
             });
 
-        // ---- Today/yesterday records for the demo child --------------------
+        // ---- Today/yesterday records for the demo class --------------------
+        // Keep a detailed yesterday row for the demo child, then give every
+        // child in the primary family (and the pending parent's child) a
+        // today row so the teacher dashboard and parent activities page both
+        // show live data.
         DailyActivity::create([
             'student_id' => $demoStudent->id,
             'teacher_id' => $demoTeacher->id,
@@ -444,6 +489,34 @@ class DatabaseSeeder extends Seeder
             'treatment_notes' => 'Selesa hari ini.',
         ]);
 
+        $todayNotes = [
+            $demoStudent->id => 'Ceria dan aktif sepanjang hari.',
+            $students[1]->id => 'Suka aktiviti nyanyian dan bergaul dengan rakan.',
+            $students[2]->id => 'Fokus yang baik semasa aktiviti kraf.',
+            $students[6]->id => 'Selesa dan melibatkan diri dalam aktiviti.',
+        ];
+
+        foreach ($todayNotes as $studentId => $notes) {
+            DailyActivity::create([
+                'student_id' => $studentId,
+                'teacher_id' => $demoTeacher->id,
+                'date' => today()->toDateString(),
+                'afternoon_sleep' => 'yes',
+                'medication' => 'no',
+                'shower' => 'yes',
+                'brush_teeth' => 'yes',
+                'drink_milk' => 'yes',
+                'breakfast' => 'yes',
+                'lunch' => 'yes',
+                'afternoon_snack' => 'yes',
+                'eat_fruits' => 'yes',
+                'tantrum_crying' => 'no',
+                'health_issues' => 'no',
+                'injuries' => 'no',
+                'treatment_notes' => $notes,
+            ]);
+        }
+
         ProgressRecord::create([
             'student_id' => $demoStudent->id,
             'teacher_id' => $demoTeacher->id,
@@ -457,11 +530,66 @@ class DatabaseSeeder extends Seeder
             'notes' => 'Aktif dan menunjukkan kemajuan.',
         ]);
 
+        $siblingProgress = [
+            1 => ['activity_done' => 'Good', 'child_proficiency' => 'Average', 'notes' => 'Meningkat dalam aktiviti kumpulan.'],
+            2 => ['activity_done' => 'Average', 'child_proficiency' => 'Good', 'notes' => 'Menunjukkan minat dalam aktiviti kraf.'],
+            6 => ['activity_done' => 'Average', 'child_proficiency' => 'Average', 'notes' => 'Mula mengenal rutin kelas.'],
+        ];
+
+        foreach ($siblingProgress as $index => $progress) {
+            ProgressRecord::create([
+                'student_id' => $students[$index]->id,
+                'teacher_id' => $demoTeacher->id,
+                'date' => now()->subDay()->toDateString(),
+                'sub_theme' => 'dalaman',
+                'activity_done' => $progress['activity_done'],
+                'child_proficiency' => $progress['child_proficiency'],
+                'permata_activity' => 'Drawing',
+                'free_activity' => 'Learning',
+                'development_proficiency' => 'Social Skills',
+                'notes' => $progress['notes'],
+            ]);
+        }
+
+        // A shared group activity for the primary family plus the pending
+        // parent's child. Each child keeps their own rating; the shared
+        // details and optional photo live on the group row.
+        $group = ProgressGroupActivity::create([
+            'teacher_id' => $demoTeacher->id,
+            'centre_id' => $demoStudent->centre_id,
+            'class' => $demoStudent->class,
+            'date' => now()->subDays(2)->toDateString(),
+            'sub_theme' => 'dalaman',
+            'activity_done' => 'Good',
+            'child_proficiency' => 'Good',
+            'permata_activity' => 'Crafting',
+            'free_activity' => 'Playing',
+            'development_proficiency' => 'Social Skills',
+            'notes' => 'Aktiviti kumpulan membuat kraf bersama rakan sekelas.',
+        ]);
+
+        foreach ([0, 1, 2, 6] as $index) {
+            ProgressRecord::create([
+                'student_id' => $students[$index]->id,
+                'teacher_id' => $demoTeacher->id,
+                'group_activity_id' => $group->id,
+                'date' => now()->subDays(2)->toDateString(),
+                'sub_theme' => 'dalaman',
+                'activity_done' => $index === 2 ? 'Average' : 'Good',
+                'child_proficiency' => $index === 0 ? 'Good' : 'Average',
+                'permata_activity' => 'Crafting',
+                'free_activity' => 'Playing',
+                'development_proficiency' => 'Social Skills',
+                'notes' => 'Bekerjasama dengan rakan semasa aktiviti kumpulan.',
+            ]);
+        }
+
         // ---- Attendance ----------------------------------------------------
-        // Today: several children arrive (one with an elevated temperature and
-        // a health note, one goes home with a collector). Taska children too,
-        // so the centre switcher shows data in both registers. Yesterday: a
-        // full day for the demo child (history).
+        // Today: the whole demo class has a record, including one child who
+        // has already gone home. One child has an elevated temperature and a
+        // health note so the parent dashboard shows the amber flag. Taska
+        // children also get records so the centre switcher has data in both
+        // registers. Yesterday: history for the demo family.
         $at = fn (string $hm, ?Carbon $day = null) => ($day ?? today())->copy()
             ->setTime((int) substr($hm, 0, 2), (int) substr($hm, 3, 2));
 
@@ -481,31 +609,60 @@ class DatabaseSeeder extends Seeder
             'arrived_by' => $demoTeacher->id,
         ]);
 
+        // The third sibling has already been collected, so the parent
+        // dashboard shows a checked-out card as well as the two at school.
+        Attendance::create([
+            'student_id' => $students[2]->id,
+            'date' => today()->toDateString(),
+            'arrived_at' => $at('08:00'),
+            'arrived_by' => $demoTeacher->id,
+            'departed_at' => $at('16:00'),
+            'departed_by' => $demoTeacher->id,
+            'collected_by' => 'Mother',
+            'checkout_note' => 'Collected by mother at 4pm.',
+        ]);
+
         Attendance::create([
             'student_id' => $students[3]->id,
             'date' => today()->toDateString(),
             'arrived_at' => $at('08:05'),
-            'arrived_by' => $demoTeacher->id,
+            'arrived_by' => $teachers[1]->id,
             'departed_at' => $at('16:30'),
-            'departed_by' => $demoTeacher->id,
+            'departed_by' => $teachers[1]->id,
             'collected_by' => 'Grandmother',
             'checkout_note' => 'Collected by grandmother.',
+        ]);
+
+        // Another family in the same demo class, plus the pending parent's
+        // child. The teacher sees all of them; each parent only sees their own.
+        Attendance::create([
+            'student_id' => $students[4]->id,
+            'date' => today()->toDateString(),
+            'arrived_at' => $at('08:10'),
+            'arrived_by' => $demoTeacher->id,
         ]);
 
         Attendance::create([
             'student_id' => $students[5]->id,
             'date' => today()->toDateString(),
             'arrived_at' => $at('07:50'),
+            'arrived_by' => $teachers[1]->id,
+        ]);
+
+        Attendance::create([
+            'student_id' => $students[6]->id,
+            'date' => today()->toDateString(),
+            'arrived_at' => $at('08:15'),
             'arrived_by' => $demoTeacher->id,
         ]);
 
-        // Taska Hikmah children (teacher 3 works there).
+        // Taska Hikmah children: 6bintang is Zaki's class, 5tahun is Hajar's.
         foreach ([$students[7], $students[8]] as $i => $child) {
             Attendance::create([
                 'student_id' => $child->id,
                 'date' => today()->toDateString(),
                 'arrived_at' => $at($i === 0 ? '08:10' : '07:55'),
-                'arrived_by' => $teachers[3]->id,
+                'arrived_by' => $i === 0 ? $teachers[2]->id : $teachers[3]->id,
             ]);
         }
 
@@ -518,6 +675,18 @@ class DatabaseSeeder extends Seeder
             'departed_by' => $demoTeacher->id,
             'collected_by' => 'Father',
         ]);
+
+        foreach ([1, 2] as $index) {
+            Attendance::create([
+                'student_id' => $students[$index]->id,
+                'date' => now()->subDay()->toDateString(),
+                'arrived_at' => $at($index === 1 ? '07:40' : '07:50', now()->subDay()),
+                'arrived_by' => $demoTeacher->id,
+                'departed_at' => $at($index === 1 ? '17:00' : '16:45', now()->subDay()),
+                'departed_by' => $demoTeacher->id,
+                'collected_by' => $index === 1 ? 'Father' : 'Mother',
+            ]);
+        }
 
         // ---- Medication ----------------------------------------------------
         MedicationRequest::create([
@@ -544,6 +713,22 @@ class DatabaseSeeder extends Seeder
             'administered_note' => 'Taken with water.',
         ]);
 
+        // A second child has a completed medication request, so the parent's
+        // child pages and the teacher's medication list both show history.
+        MedicationRequest::create([
+            'student_id' => $students[1]->id,
+            'requested_by' => $demoParent->id,
+            'date' => today()->toDateString(),
+            'medicine' => 'Cough syrup',
+            'dosage' => '5ml',
+            'time_due' => '12:30',
+            'notes' => 'After lunch if needed.',
+            'status' => 'given',
+            'given_at' => today()->setTime(12, 35),
+            'given_by' => $demoTeacher->id,
+            'administered_note' => 'Taken after lunch.',
+        ]);
+
         // ---- Growth --------------------------------------------------------
         foreach ([[now()->subMonths(3), 110.0, 17.5], [now()->subDay(), 113.0, 19.0]] as [$date, $h, $w]) {
             GrowthRecord::create([
@@ -556,8 +741,9 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-        // A couple of classmates, so the class-average BMI is meaningful.
-        foreach ([$students[1], $students[3]] as $child) {
+        // Classmates in the demo class, so the class-average BMI is meaningful
+        // and every child's growth page has at least one record.
+        foreach ([$students[1], $students[2], $students[4], $students[6]] as $child) {
             $h = 108.0 + random_int(0, 8);
             $w = 16.0 + random_int(0, 5);
 
@@ -607,23 +793,47 @@ class DatabaseSeeder extends Seeder
             'ip' => '127.0.0.1',
         ]);
 
-        // ---- Conversation between the demo parent & teacher ---------------
-        $conversation = Conversation::create([
-            'student_id' => $demoStudent->id,
-            'teacher_id' => $demoTeacher->id,
-        ]);
+        // ---- Conversations between the demo teacher and each child --------
+        // One thread per child in the primary family, plus the pending
+        // parent's child. The parent and teacher message lists therefore show
+        // every linked child, not just the first one.
+        $chatCopy = [
+            0 => [
+                'teacher' => 'Selamat pagi! Adam menunjukkan perkembangan yang baik hari ini.',
+                'parent' => 'Alhamdulillah, terima kasih cikgu!',
+            ],
+            1 => [
+                'teacher' => 'Aisyah seronok menyertai aktiviti nyanyian hari ini.',
+                'parent' => 'Terima kasih atas perkongsian, cikgu.',
+            ],
+            2 => [
+                'teacher' => 'Fatihah sudah selesai aktiviti kraf dan pulang dengan gembira.',
+                'parent' => 'Baik, terima kasih cikgu.',
+            ],
+            6 => [
+                'teacher' => 'Pendaftaran Safiya sudah lengkap. Kami menanti kehadiran beliau.',
+                'parent' => 'Terima kasih, kami akan uruskan pengesahan segera.',
+            ],
+        ];
 
-        Message::create([
-            'conversation_id' => $conversation->id,
-            'sender_id' => $demoTeacher->id,
-            'body' => 'Selamat pagi! Anak tuan menunjukkan perkembangan yang baik hari ini.',
-        ]);
+        foreach ($chatCopy as $index => $copy) {
+            $conversation = Conversation::create([
+                'student_id' => $students[$index]->id,
+                'teacher_id' => $demoTeacher->id,
+            ]);
 
-        Message::create([
-            'conversation_id' => $conversation->id,
-            'sender_id' => $demoParent->id,
-            'body' => 'Alhamdulillah, terima kasih cikgu!',
-        ]);
+            Message::create([
+                'conversation_id' => $conversation->id,
+                'sender_id' => $demoTeacher->id,
+                'body' => $copy['teacher'],
+            ]);
+
+            Message::create([
+                'conversation_id' => $conversation->id,
+                'sender_id' => $students[$index]->parent_id,
+                'body' => $copy['parent'],
+            ]);
+        }
 
         $this->command?->info('Seeded admin, teachers, parents, children, centres, attendance, health, growth, fees and chat.');
     }

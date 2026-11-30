@@ -19,6 +19,16 @@ Admin    admin@ppakuthm.com
 Teacher  teacher@ppakuthm.com
 Parent   parent@ppakuthm.com
 
+PRIMARY DEMO CHAIN
+------------------
+- The parent account has three children, all in the demo teacher's 5tahun
+  class at Tadika Khalifah Junior.
+- The pending account has one child in the same class. Approve it from
+  Admin -> Registrations to test the full parent/child/teacher dashboard.
+- The extra seeded accounts below are background data for admin filters,
+  centre switching and class scoping; the primary role checks only need the
+  four main logins above.
+
 EXTRA SEEDED TEACHERS
 ---------------------
 Farha Nur binti Ismail         farha@example.com

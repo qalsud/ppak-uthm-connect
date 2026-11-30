@@ -1,7 +1,7 @@
 # Project documentation
 
 Start with the root [README](../README.md) for the feature map, setup and local development.
-*Index refreshed 29 Nov 2026 (commit `560e973`).*
+*Index refreshed 30 Nov 2026 (runtime `560e973` plus the seeder/migration refresh).*
 
 ## Start here
 

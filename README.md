@@ -190,6 +190,12 @@ and it seeds the demo on first boot.
 | Parent | `parent@ppakuthm.com` | `password123` |
 | Pending parent | `pending@ppakuthm.com` | `password123` |
 
+> The primary demo chain is deliberate: the parent's three children are all in the demo teacher's
+> **`5tahun`** class at **Tadika Khalifah Junior**, and the pending parent's child is in the same
+> class. Approving the pending account therefore reveals a complete parent/child/teacher dashboard.
+> The extra seeded accounts are background data for admin filters, centre switching and class
+> scoping; the primary role checks only need the four logins above.
+
 > The **live** database rotates these passwords. Never reuse the seeded demo password on
 > `ppakuthm.com`.
 
@@ -204,7 +210,7 @@ and it seeds the demo on first boot.
 ## Tests & style
 
 ```bash
-php artisan test       # Pest — 351 tests / 2,565 assertions
+php artisan test       # Pest — 356 tests / 2,652 assertions
 vendor/bin/pint --test # Laravel code style
 composer analyse       # Larastan/PHPStan
 npm run lint           # ESLint (React hooks + TypeScript)
@@ -340,12 +346,13 @@ scripts/start-server.bat           Windows local dev launcher
 ## Continuing this work (handoff)
 
 **Where we left off.** The current runtime baseline is **`560e973`** — report-only CSP with a
-per-request nonce and `/csp-report` (a docs-only refresh follows it). **351 tests / 2,565
-assertions** pass, CI is green on SQLite and Postgres 16, and the production deploy succeeded.
-Recent sessions shipped the **finance module**, the **mobile-first parent/teacher dashboards**,
-**landing notice photos + carousel**, the **notification centre**, **PWA shell**, **group progress
-activities** and the **report-only CSP**. Minimal **branch protection** is applied on `main`
-(force-push and deletion blocked, admins included; direct pushes still work).
+per-request nonce and `/csp-report` — followed by a demo-seeder and MySQL-migration refresh.
+**356 tests / 2,652 assertions** pass, CI is green on SQLite and Postgres 16, and the production
+deploy succeeded. Recent sessions shipped the **finance module**, the **mobile-first parent/teacher
+dashboards**, **landing notice photos + carousel**, the **notification centre**, **PWA shell**,
+**group progress activities**, the **report-only CSP** and a **clean parent/child/teacher demo chain**.
+Minimal **branch protection** is applied on `main` (force-push and deletion blocked, admins included;
+direct pushes still work).
 
 **Known open items:**
 - **Mail delivery** — the repo/live mailer is `log`; configure SMTP/API credentials before relying on

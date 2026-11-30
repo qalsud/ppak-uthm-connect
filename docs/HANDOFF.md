@@ -1,17 +1,20 @@
 # Session Handoff — PPAK UTHM Connect
 
-*Updated 29 Nov 2026. The admin plan and UI/i18n sweeps are complete. Recent sessions shipped the
+*Updated 30 Nov 2026. The admin plan and UI/i18n sweeps are complete. Recent sessions shipped the
 finance module, mobile-first parent/teacher dashboards, landing notice photos + carousel, the
-notification centre, PWA shell, group progress activities and a report-only CSP. The **PERMATA
-curriculum plan is on hold (KIV)** pending stakeholder input, and **Web Push is KIV** by product
-decision. **Read this first in a new session.***
+notification centre, PWA shell, group progress activities, a report-only CSP and a demo reseed
+built around one clean parent/child/teacher chain. The **PERMATA curriculum plan is on hold (KIV)**
+pending stakeholder input, and **Web Push is KIV** by product decision. **Read this first in a new
+session.***
 
-> **Session wrap — 29 Nov 2026.** Report-only CSP shipped (`560e973`) with a per-request nonce,
-> `Reporting-Endpoints` and a rate-limited `/csp-report` endpoint; verified on the live login page
-> with matching header/script nonces and no violation messages. Minimal branch protection is applied
-> to `main` (force-push and deletion blocked, admins included, direct pushes still allowed). CI is
-> green on SQLite and Postgres 16, and the production deploy succeeded. **351 tests / 2,565
-> assertions**; Pint, PHPStan, ESLint, `tsc`, the production build and `check:routes` all pass.
+> **Session wrap — 30 Nov 2026.** Rebuilt the demo data around the four primary logins: the parent's
+> three children are all in the demo teacher's **`5tahun`** class at **Tadika Khalifah Junior**, and
+> the pending parent's child is in the same class. Attendance, daily activities, individual and group
+> progress, growth, medication, invoices, receipts and four message threads now cover that family, so
+> each role sees a complete picture. Also fixed a fresh-MySQL migration failure (the invoice-index
+> migration dropped an index still needed by the student foreign key) and the pending-login message,
+> which was rendering a raw translation key because of a duplicate `inactive` key. **356 tests /
+> 2,652 assertions**; Pint, PHPStan, ESLint, `tsc`, the production build and `check:routes` pass.
 >
 > **Still open:** real mail delivery (live mailer is `log`), CSP enforcement after report review,
 > the live session lifetime (cookie is still 120 minutes), and confirmation of Hostinger's weekly
@@ -43,9 +46,10 @@ decision. **Read this first in a new session.***
 | | |
 |---|---|
 | Branch | `main`, pushed to `github.com/qalsud/ppak-uthm-connect` |
-| Last code commit | `560e973` — report-only CSP with nonce and reporting endpoint (docs refresh follows) |
+| Last runtime commit | `560e973` — report-only CSP with nonce and reporting endpoint |
+| Demo refresh | 30 Nov 2026 — seeder, MySQL migration fix and pending-login translation fix |
 | Previous commits | `e1694b7` Larastan fix; `bd65903` landing notice photos + carousel; `c68e692` dashboard redesign; `8abcf88` finance module |
-| Tests | **351 passing / 2,565 assertions** on SQLite; the **Postgres 16** CI job also passes |
+| Tests | **356 passing / 2,652 assertions** on SQLite; the **Postgres 16** CI job also passes |
 | Build | clean (`npm run build`, `tsc`, ESLint, Pint, PHPStan) |
 | Route guard | `php artisan check:routes` — frontend route names verified (141 checked) |
 | CI / deploy | CI green; production deploy of `560e973` succeeded; `/up` returns 200 |
@@ -66,6 +70,13 @@ All phases of `ADMIN-CONTROL-PLAN.md` are complete and the issue register is cle
 
 ## Recent work
 
+- **Demo reseed for role testing (30 Nov 2026).** The primary parent has three children, all in the
+  demo teacher's `5tahun` class at Khalifah Junior; the pending parent's child is in the same class.
+  The seed now includes full attendance, daily activities, individual and group progress, growth,
+  medication, invoices (including a paid receipt) and four message threads for that family, plus two
+  public landing notices. Fresh MySQL installs also work: the invoice-index migration now adds the
+  replacement unique index before dropping the old one, so the `student_id` foreign key keeps its
+  index. The pending-login error was moved to `auth.inactive` to avoid a duplicate-key collision.
 - **Report-only CSP (29 Nov 2026).** `SecurityHeaders` generates a per-request nonce, adds
   `Content-Security-Policy-Report-Only`, and sets `Reporting-Endpoints`. Ziggy's inline route script
   and Vite tags carry the nonce. The policy allows same-origin assets, Google Fonts, Reverb
@@ -143,8 +154,10 @@ decision and documented.
 
 A fresh `migrate:fresh --seed` produces a complete two-centre demo: children, today's attendance
 (including an elevated temperature), medication, growth, an upcoming absence, fee items and rates,
-billing/payment data, centre-aware memos and activity-log rows. The **live** database rotates these
-passwords; never reuse the seeded demo password on `ppakuthm.com`.
+billing/payment data, centre-aware memos and activity-log rows. The primary demo chain is deliberate:
+the parent's three children share the teacher's `5tahun` class at Khalifah Junior, and the pending
+parent's child is in the same class. The **live** database rotates these passwords; never reuse the
+seeded demo password on `ppakuthm.com`.
 
 ---
 
