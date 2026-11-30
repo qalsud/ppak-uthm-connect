@@ -46,8 +46,9 @@ session.***
 | | |
 |---|---|
 | Branch | `main`, pushed to `github.com/qalsud/ppak-uthm-connect` |
-| Last runtime commit | `560e973` — report-only CSP with nonce and reporting endpoint |
-| Demo refresh | 30 Nov 2026 — seeder, MySQL migration fix and pending-login translation fix |
+| Last runtime commit | `2e73870` — demo seeder, MySQL migration fix and pending-login translation |
+| CSP baseline | `560e973` — report-only CSP with nonce and reporting endpoint |
+| Docs refresh | `7bed808` — README/HANDOFF refresh (docs only) |
 | Previous commits | `e1694b7` Larastan fix; `bd65903` landing notice photos + carousel; `c68e692` dashboard redesign; `8abcf88` finance module |
 | Tests | **356 passing / 2,652 assertions** on SQLite; the **Postgres 16** CI job also passes |
 | Build | clean (`npm run build`, `tsc`, ESLint, Pint, PHPStan) |

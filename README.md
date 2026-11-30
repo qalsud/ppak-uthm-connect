@@ -345,10 +345,10 @@ scripts/start-server.bat           Windows local dev launcher
 
 ## Continuing this work (handoff)
 
-**Where we left off.** The current runtime baseline is **`560e973`** — report-only CSP with a
-per-request nonce and `/csp-report` — followed by a demo-seeder and MySQL-migration refresh.
-**356 tests / 2,652 assertions** pass, CI is green on SQLite and Postgres 16, and the production
-deploy succeeded. Recent sessions shipped the **finance module**, the **mobile-first parent/teacher
+**Where we left off.** The current runtime is **`2e73870`** — the demo seeder, MySQL migration and
+pending-login translation refresh — on top of the report-only CSP baseline **`560e973`**. **356
+tests / 2,652 assertions** pass, CI is green on SQLite and Postgres 16, and the production deploy
+succeeded. Recent sessions shipped the **finance module**, the **mobile-first parent/teacher
 dashboards**, **landing notice photos + carousel**, the **notification centre**, **PWA shell**,
 **group progress activities**, the **report-only CSP** and a **clean parent/child/teacher demo chain**.
 Minimal **branch protection** is applied on `main` (force-push and deletion blocked, admins included;
