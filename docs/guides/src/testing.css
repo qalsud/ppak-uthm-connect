@@ -1,0 +1,300 @@
+/* Extra styles for the printable user-testing guide. Reuses guide.css tokens. */
+
+.section-title {
+    margin: 5mm 0 1.5mm;
+    color: var(--navy);
+    font-size: 11pt;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.section-title:first-child {
+    margin-top: 0;
+}
+
+.test-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1.5mm;
+}
+
+.test-table th {
+    padding: 0 0 2mm;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 6.8pt;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-align: left;
+    text-transform: uppercase;
+}
+
+.test-table td {
+    padding: 2.05mm 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+    font-size: 8.7pt;
+    line-height: 1.38;
+}
+
+.test-table tr:last-child td {
+    border-bottom: 0;
+}
+
+.test-table .check {
+    width: 6mm;
+}
+
+.test-table .check .box,
+.signoff .box {
+    display: inline-block;
+    width: 3.8mm;
+    height: 3.8mm;
+    margin-top: 0.3mm;
+    border: 1px solid #b8c4d4;
+    border-radius: 1mm;
+    background: var(--white);
+    vertical-align: top;
+}
+
+.test-table .check-name {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.test-table .check-note {
+    display: block;
+    margin-top: 0.4mm;
+    color: var(--muted);
+    font-size: 8pt;
+}
+
+.test-table .expected {
+    color: var(--muted);
+}
+
+.mini-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1.5mm;
+    font-size: 8.6pt;
+}
+
+.mini-table td {
+    padding: 1.5mm 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+}
+
+.mini-table td:first-child {
+    width: 27mm;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.mini-table tr:last-child td {
+    border-bottom: 0;
+}
+
+.account-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 6mm;
+    margin-top: 1mm;
+}
+
+.account {
+    padding: 1.7mm 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 8.6pt;
+}
+
+.account strong {
+    display: inline-block;
+    width: 27mm;
+    color: var(--muted);
+    font-size: 6.8pt;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+}
+
+.two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5mm;
+}
+
+.two-col.tight {
+    gap: 4mm;
+}
+
+.card .bullets li,
+.card .steps li {
+    font-size: 9.3pt;
+}
+
+.card .bullets li {
+    margin-bottom: 2mm;
+}
+
+.card .steps li {
+    margin-bottom: 2.2mm;
+}
+
+.tag {
+    display: inline-block;
+    padding: 0.9mm 2mm;
+    border-radius: 999px;
+    font-size: 6.6pt;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+}
+
+.tag.ok {
+    background: #e9f4ee;
+    color: #235f45;
+}
+
+.tag.warn {
+    background: #fdf4df;
+    color: #8a5a06;
+}
+
+.tag.stop {
+    background: #fbece9;
+    color: #a8443a;
+}
+
+.tag.info {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+}
+
+.key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3mm;
+    margin-top: 3mm;
+    color: var(--muted);
+    font-size: 8pt;
+}
+
+.key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.5mm;
+}
+
+.key .dot {
+    width: 2.4mm;
+    height: 2.4mm;
+    border-radius: 999px;
+    background: var(--accent);
+}
+
+.issue-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 5mm;
+    margin-top: 2mm;
+}
+
+.issue-field {
+    padding: 2mm 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.issue-field strong {
+    display: block;
+    margin-bottom: 0.8mm;
+    color: var(--muted);
+    font-size: 6.8pt;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.signoff {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 2mm;
+    font-size: 8.6pt;
+}
+
+.signoff th,
+.signoff td {
+    padding: 2mm;
+    border: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+}
+
+.signoff th {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-size: 6.8pt;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.signoff td {
+    height: 7mm;
+}
+
+.signoff .box {
+    margin-top: 0;
+}
+
+.tip {
+    margin-top: 3mm;
+    padding: 3.5mm 4mm;
+    border: 1px solid var(--line);
+    border-radius: 2mm;
+    background: var(--white);
+    color: var(--muted);
+    font-size: 8.4pt;
+    line-height: 1.45;
+}
+
+.tip strong {
+    color: var(--ink);
+}
+
+.severity-list {
+    margin-top: 1.5mm;
+}
+
+.severity-list p {
+    margin: 0 0 2.2mm;
+    color: var(--muted);
+    font-size: 8.8pt;
+    line-height: 1.4;
+}
+
+.severity-list p:last-child {
+    margin-bottom: 0;
+}
+
+.severity-list .tag {
+    margin-right: 1.6mm;
+}
+
+.avoid {
+    border-left: 1mm solid var(--coral);
+    background: #fbece9;
+    color: #7e342c;
+}
+
+.avoid > strong:first-child {
+    color: #a8443a;
+}
+
+@media print {
+    .page {
+        page-break-after: always;
+    }
+
+    .page:last-child {
+        page-break-after: auto;
+    }
+}

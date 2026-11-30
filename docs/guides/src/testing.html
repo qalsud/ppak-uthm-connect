@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PPAK UTHM Connect &mdash; Testing guide</title>
+    <link rel="stylesheet" href="guide.css">
+    <link rel="stylesheet" href="testing.css">
+</head>
+<body>
+
+<!-- PAGE 1 -->
+<section class="page">
+    <header class="topbar">
+        <div class="brand">
+            <img src="../../../public/images/logo-ppak.png" alt="PPAK UTHM">
+            <span class="brand-name">PPAK UTHM CONNECT</span>
+        </div>
+        <span class="role-pill">Testing guide</span>
+    </header>
+
+    <main>
+        <p class="eyebrow">PPAK UTHM Connect &middot; User acceptance testing</p>
+        <h1>Testing guide</h1>
+        <p class="lede">
+            A practical pass through the demo. Start with the 15-minute smoke test, then test the role
+            you know best. Tick each check and report anything that does not match.
+        </p>
+
+        <div class="hero-grid">
+            <div class="card accent">
+                <h2>What you are testing</h2>
+                <ul class="bullets">
+                    <li>Admin, teacher and parent journeys.</li>
+                    <li>The pending-parent approval flow.</li>
+                    <li>Attendance, progress, messages, memos and finance.</li>
+                    <li>Privacy, and class/centre scoping.</li>
+                </ul>
+
+                <div class="callout" style="margin-top: 4mm;">
+                    <strong>The demo family</strong>
+                    Ahmad Faizal has three children &mdash; Adam, Aisyah and Fatihah &mdash; all in
+                    Nurul Syazana&rsquo;s <strong>5tahun</strong> class at Khalifah Junior. The
+                    pending parent, Siti Nurhaliza, has Safiya in the same class.
+                </div>
+            </div>
+
+            <div>
+                <div class="facts">
+                    <div class="fact">
+                        <span class="label">Open</span>
+                        <span class="value">https://ppakuthm.com<br><span class="small">or the address from your coordinator</span></span>
+                    </div>
+                    <div class="fact">
+                        <span class="label">Password</span>
+                        <span class="value">Shared separately</span>
+                    </div>
+                    <div class="fact">
+                        <span class="label">Smoke test</span>
+                        <span class="value">About 15 minutes</span>
+                    </div>
+                    <div class="fact">
+                        <span class="label">Full pass</span>
+                        <span class="value">45&ndash;60 minutes</span>
+                    </div>
+                </div>
+
+                <div class="callout">
+                    <strong>Before you start</strong>
+                    Use demo data only. Do not enter real child or family information. Chrome or Edge
+                    is best; use a phone for the mobile checks. Do not delete accounts, change fee
+                    rates or run bulk actions unless your coordinator asks.
+                </div>
+            </div>
+        </div>
+
+        <p class="note" style="margin-top: 3mm;">
+            <strong>Demo accounts:</strong> admin@ppakuthm.com &middot; teacher@ppakuthm.com &middot;
+            parent@ppakuthm.com &middot; pending@ppakuthm.com. Use the password shared with you; the live
+            demo does not use the local seed password.
+        </p>
+
+        <h2 class="section-title">Your 15-minute smoke test</h2>
+        <table class="test-table">
+            <thead>
+                <tr>
+                    <th class="check">&#10003;</th>
+                    <th>Check</th>
+                    <th>What good looks like</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Admin switches centre</span></td>
+                    <td class="expected">Dashboard loads; switching centre filters the data.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Admin finds Adam</span></td>
+                    <td class="expected">Ten children; Adam shows parent, 5tahun and Khalifah.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Teacher signs in</span></td>
+                    <td class="expected">5tahun with five children, including the three siblings.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Teacher marks Adam present</span></td>
+                    <td class="expected">Present plus an elevated-temperature flag.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Parent opens Adam</span></td>
+                    <td class="expected">Three children, balance banner and Adam&rsquo;s health note.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Parent sends a message</span></td>
+                    <td class="expected">Teacher sees the thread and can reply.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Pending parent approved</span></td>
+                    <td class="expected">Pending signs in and sees Safiya only.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Landing notice board</span></td>
+                    <td class="expected">Carousel advances/pauses; images load.</td>
+                </tr>
+            </tbody>
+        </table>
+        <p class="note" style="margin-top: 2mm;">If a smoke-test item fails, report it before moving on to the deeper role checks.</p>
+    </main>
+
+    <footer class="footer">
+        <span>PPAK UTHM &middot; User testing guide</span>
+        <span class="page-no">1 / 6</span>
+    </footer>
+</section>
+
+<!-- PAGE 2 -->
+<section class="page">
+    <header class="topbar">
+        <div class="brand">
+            <img src="../../../public/images/logo-ppak.png" alt="PPAK UTHM">
+            <span class="brand-name">PPAK UTHM CONNECT</span>
+        </div>
+        <span class="role-pill">Admin</span>
+    </header>
+
+    <main>
+        <p class="eyebrow">Admin &middot; Page 2</p>
+        <h1 class="small">Admin checks</h1>
+        <p class="lede">Confirm the admin can see both centres, find people quickly, and keep finance and communication in order.</p>
+
+        <table class="test-table">
+            <thead>
+                <tr>
+                    <th class="check">&#10003;</th>
+                    <th>Check</th>
+                    <th>What good looks like</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Dashboard and centre switcher</span></td>
+                    <td class="expected">KPIs load. Switching centre changes the students and finance shown; &ldquo;All centres&rdquo; restores both.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Students list and profile</span><span class="check-note">Search &ldquo;Adam&rdquo;</span></td>
+                    <td class="expected">Ten children. Adam shows parent, class, centre, attendance and finance links.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Teacher assignments</span></td>
+                    <td class="expected">Nurul Syazana is 5tahun at Khalifah. No &ldquo;unrestricted centre&rdquo; warning appears.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Parents and children</span></td>
+                    <td class="expected">Ahmad Faizal shows three children. The pending parent is marked Pending.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Registrations</span></td>
+                    <td class="expected">The pending account is in the Pending tab. Approve it only during the parent flow on page 4.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Memos</span><span class="check-note">Use a title starting with TEST</span></td>
+                    <td class="expected">A memo targeted at 5tahun reaches the teacher and parent. A public notice appears on the landing page.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Finance</span></td>
+                    <td class="expected">Fee items, billing runs, payments and reports open without errors. A CSV export downloads.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Conversations</span></td>
+                    <td class="expected">The parent&ndash;teacher thread opens. An admin reply is visible to both sides.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Activity log</span></td>
+                    <td class="expected">Filtering by user, action and date returns matching rows; CSV export works.</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="two-col" style="margin-top: 4mm;">
+            <div class="card">
+                <h2>Optional if time allows</h2>
+                <ul class="bullets">
+                    <li><strong>Trash:</strong> confirm deleted records can be found and restored.</li>
+                    <li><strong>Settings:</strong> scheduler health shows a recent run; do not change values.</li>
+                    <li><strong>Teacher views:</strong> open attendance or progress as the admin.</li>
+                    <li><strong>Centres:</strong> confirm the Taska fee rate is separate from Khalifah.</li>
+                </ul>
+            </div>
+            <div class="card avoid">
+                <h2>Please avoid</h2>
+                <ul class="bullets">
+                    <li>Deleting or deactivating demo accounts.</li>
+                    <li>Changing fee rates or bulk fee settings.</li>
+                    <li>Running bulk approve, reject or delete actions.</li>
+                    <li>Entering real child or family data.</li>
+                </ul>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <span>PPAK UTHM &middot; Admin checks</span>
+        <span class="page-no">2 / 6</span>
+    </footer>
+</section>
+
+<!-- PAGE 3 -->
+<section class="page">
+    <header class="topbar">
+        <div class="brand">
+            <img src="../../../public/images/logo-ppak.png" alt="PPAK UTHM">
+            <span class="brand-name">PPAK UTHM CONNECT</span>
+        </div>
+        <span class="role-pill">Teacher</span>
+    </header>
+
+    <main>
+        <p class="eyebrow">Teacher &middot; Page 3</p>
+        <h1 class="small">Teacher checks</h1>
+        <p class="lede">The teacher should see only the 5tahun class at Khalifah Junior &mdash; five children, including Adam, Aisyah and Fatihah.</p>
+
+        <table class="test-table">
+            <thead>
+                <tr>
+                    <th class="check">&#10003;</th>
+                    <th>Check</th>
+                    <th>What good looks like</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Dashboard</span></td>
+                    <td class="expected">5tahun is selected. Five children appear, including the three demo siblings and today&rsquo;s status.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Attendance</span><span class="check-note">Mark present with 37.8&deg;C</span></td>
+                    <td class="expected">The child is present and flagged as elevated. The parent sees the same health note.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Check-out</span></td>
+                    <td class="expected">Check-out records the time and photo, or the documented override. The parent sees the status.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Medication</span><span class="check-note">Adam&rsquo;s pending paracetamol</span></td>
+                    <td class="expected">Mark as given. The parent sees the updated status and time.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Absence request</span><span class="check-note">Aisyah&rsquo;s future request</span></td>
+                    <td class="expected">Approve it. The register reflects the absence on those dates.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Daily activity</span></td>
+                    <td class="expected">Save today&rsquo;s checklist for one child. The parent sees the new activity.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Progress and group activity</span></td>
+                    <td class="expected">Add one individual record. Create a group activity for two or three children; each parent sees only their own child&rsquo;s row.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Growth</span></td>
+                    <td class="expected">Save height and weight. BMI appears and the class average updates.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Messages and report</span></td>
+                    <td class="expected">Reply to a parent; the unread badge clears. A progress-report PDF downloads.</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="callout" style="margin-top: 4mm;">
+            <strong>Scope checks</strong>
+            Taska Hikmah children and the 6bintang class must not appear in the register. A direct link to
+            another class&rsquo;s child should be blocked. If either is visible, report it as a high-priority
+            privacy issue.
+        </div>
+
+        <p class="note">Tip: use a private window for the parent side so the teacher session stays signed in.</p>
+    </main>
+
+    <footer class="footer">
+        <span>PPAK UTHM &middot; Teacher checks</span>
+        <span class="page-no">3 / 6</span>
+    </footer>
+</section>
+
+<!-- PAGE 4 -->
+<section class="page">
+    <header class="topbar">
+        <div class="brand">
+            <img src="../../../public/images/logo-ppak.png" alt="PPAK UTHM">
+            <span class="brand-name">PPAK UTHM CONNECT</span>
+        </div>
+        <span class="role-pill">Parent</span>
+    </header>
+
+    <main>
+        <p class="eyebrow">Parent &middot; Page 4</p>
+        <h1 class="small">Parent checks</h1>
+        <p class="lede">The parent should see three children, their day, progress, messages and money &mdash; and nothing from other families.</p>
+
+        <table class="test-table">
+            <thead>
+                <tr>
+                    <th class="check">&#10003;</th>
+                    <th>Check</th>
+                    <th>What good looks like</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Dashboard</span></td>
+                    <td class="expected">Adam, Aisyah and Fatihah appear with today&rsquo;s status. The outstanding balance banner is visible.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Child page</span><span class="check-note">Open Adam</span></td>
+                    <td class="expected">Attendance history, fever note, medication, growth, progress and the group activity are present.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Absence request</span><span class="check-note">Use a future date</span></td>
+                    <td class="expected">The request is submitted as Pending. After teacher approval, attendance updates.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Medication request</span></td>
+                    <td class="expected">Submit a request for one child. After the teacher marks it given, the status changes.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Messages</span></td>
+                    <td class="expected">Three child threads are listed. Send a message; the teacher receives it and can reply.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Financials</span></td>
+                    <td class="expected">Invoices for all three children. Select more than one, view the statement PDF, and download a receipt.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Memos</span></td>
+                    <td class="expected">Internal memos are readable. Public notices are visible on the landing page, not as private child data.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Teachers</span></td>
+                    <td class="expected">Only Nurul Syazana is listed. No Taska or 6bintang teachers appear.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Notifications</span></td>
+                    <td class="expected">The bell and notification centre load. Category filters and mark read/unread work.</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="two-col" style="margin-top: 4mm;">
+            <div class="card accent">
+                <h2>Pending parent flow</h2>
+                <ol class="steps">
+                    <li>Before approval, sign-in is blocked with a clear &ldquo;not active&rdquo; message.</li>
+                    <li>Admin &rarr; Registrations &rarr; Pending &rarr; Approve.</li>
+                    <li>Sign in as the pending parent. Only Safiya should appear, with the same teacher.</li>
+                    <li>Check attendance, progress, invoice and message access.</li>
+                </ol>
+            </div>
+            <div class="card">
+                <h2>Privacy checks</h2>
+                <ul class="bullets">
+                    <li>A direct link to another family&rsquo;s child should be blocked.</li>
+                    <li>No other family&rsquo;s name, photo, fee or message should appear.</li>
+                    <li>Payments are for this family only; no other invoices are selectable.</li>
+                </ul>
+            </div>
+        </div>
+
+        <p class="note">Stripe is provisional. If no keys are configured, a graceful &ldquo;payment unavailable&rdquo; notice is expected &mdash; do not use a real card.</p>
+    </main>
+
+    <footer class="footer">
+        <span>PPAK UTHM &middot; Parent checks</span>
+        <span class="page-no">4 / 6</span>
+    </footer>
+</section>
+
+<!-- PAGE 5 -->
+<section class="page">
+    <header class="topbar">
+        <div class="brand">
+            <img src="../../../public/images/logo-ppak.png" alt="PPAK UTHM">
+            <span class="brand-name">PPAK UTHM CONNECT</span>
+        </div>
+        <span class="role-pill">Cross-role</span>
+    </header>
+
+    <main>
+        <p class="eyebrow">Cross-role &middot; Page 5</p>
+        <h1 class="small">Checks that need two windows</h1>
+        <p class="lede">Some of the most important behaviour only appears when two roles work together. Use two browser windows or two devices.</p>
+
+        <table class="test-table">
+            <thead>
+                <tr>
+                    <th class="check">&#10003;</th>
+                    <th>Check</th>
+                    <th>What good looks like</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Message delivery</span><span class="check-note">Parent &rarr; teacher &rarr; parent</span></td>
+                    <td class="expected">The teacher receives the message live, or within the polling interval if realtime is off. A reply returns to the parent.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Check-in notification</span></td>
+                    <td class="expected">After the teacher checks a child in, the parent&rsquo;s bell and notification centre show it.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Progress notification</span></td>
+                    <td class="expected">Individual or group progress appears for the right parent only, with a working link.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Memo and public notice</span></td>
+                    <td class="expected">The teacher and parent see the memo. A public notice appears in the landing carousel with its photo.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Invoice published</span></td>
+                    <td class="expected">The parent dashboard balance updates and the new invoice is payable or viewable.</td>
+                </tr>
+                <tr>
+                    <td class="check"><span class="box"></span></td>
+                    <td><span class="check-name">Pending approval</span></td>
+                    <td class="expected">Approval unlocks the pending parent without a page error, and the child/teacher link is correct.</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="two-col" style="margin-top: 4mm;">
+            <div class="card">
+                <h2>Landing and PWA</h2>
+                <ul class="bullets">
+                    <li>Notices auto-advance about every 8 seconds; pause and arrows work.</li>
+                    <li>Opening a notice shows its full text and photos.</li>
+                    <li>Install/offline behaviour is optional and may depend on the browser.</li>
+                </ul>
+            </div>
+            <div class="card">
+                <h2>Known limitations</h2>
+                <ul class="bullets">
+                    <li>Email may not arrive while the demo uses a log mailer; in-app notifications are the source of truth.</li>
+                    <li>Stripe is provisional; the &ldquo;unavailable&rdquo; message is expected without keys.</li>
+                    <li>Web Push is not enabled; PWA install and offline checks are optional.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="callout" style="margin-top: 4mm;">
+            <strong>Privacy and access</strong>
+            A parent must never see another family&rsquo;s child, fees, photos or messages. A teacher must never
+            see another class or centre. Public notice photos should only appear for live public notices.
+            Report any leak as a <strong>Critical</strong> issue.
+        </div>
+    </main>
+
+    <footer class="footer">
+        <span>PPAK UTHM &middot; Cross-role checks</span>
+        <span class="page-no">5 / 6</span>
+    </footer>
+</section>
+
+<!-- PAGE 6 -->
+<section class="page">
+    <header class="topbar">
+        <div class="brand">
+            <img src="../../../public/images/logo-ppak.png" alt="PPAK UTHM">
+            <span class="brand-name">PPAK UTHM CONNECT</span>
+        </div>
+        <span class="role-pill">Reporting</span>
+    </header>
+
+    <main>
+        <p class="eyebrow">Reporting &middot; Page 6</p>
+        <h1 class="small">When something goes wrong</h1>
+        <p class="lede">A short, clear report is more useful than a long one. Capture what you did, what you expected, and what happened.</p>
+
+        <div class="issue-grid">
+            <div class="issue-field"><strong>Your role</strong>Admin / Teacher / Parent</div>
+            <div class="issue-field"><strong>Page or URL</strong></div>
+            <div class="issue-field"><strong>Steps to reproduce</strong>Numbered, starting from sign-in</div>
+            <div class="issue-field"><strong>Expected result</strong></div>
+            <div class="issue-field"><strong>Actual result</strong></div>
+            <div class="issue-field"><strong>Severity</strong>See the severity guide below</div>
+            <div class="issue-field"><strong>Browser and device</strong>Chrome on desktop, Safari on iPhone, etc.</div>
+            <div class="issue-field"><strong>Screenshot</strong>Attach only if it contains demo data</div>
+        </div>
+
+        <h2 class="section-title">Severity guide</h2>
+        <div class="severity-list">
+            <p><span class="tag stop">Critical</span>Privacy leak, wrong money, data loss, or a core flow completely blocked. Report immediately.</p>
+            <p><span class="tag warn">High</span>A main task cannot be completed, or the wrong person sees restricted data.</p>
+            <p><span class="tag info">Medium</span>A task works only with a workaround, or a clear display/validation problem.</p>
+            <p><span class="tag ok">Low</span>Cosmetic issue, wording, spacing, or a minor inconsistency.</p>
+        </div>
+
+        <div class="callout avoid" style="margin-top: 4mm;">
+            <strong>Do not include</strong>
+            Passwords, real child or family information, or screenshots that show another family&rsquo;s data.
+            Use the demo accounts and demo children only.
+        </div>
+
+        <h2 class="section-title">Sign-off</h2>
+        <table class="signoff">
+            <thead>
+                <tr>
+                    <th>Area tested</th>
+                    <th>Done</th>
+                    <th>Result</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>Admin</td><td><span class="box"></span></td><td>Pass / Fail</td><td></td></tr>
+                <tr><td>Teacher</td><td><span class="box"></span></td><td>Pass / Fail</td><td></td></tr>
+                <tr><td>Parent</td><td><span class="box"></span></td><td>Pass / Fail</td><td></td></tr>
+                <tr><td>Pending parent</td><td><span class="box"></span></td><td>Pass / Fail</td><td></td></tr>
+                <tr><td>Cross-role / privacy</td><td><span class="box"></span></td><td>Pass / Fail</td><td></td></tr>
+            </tbody>
+        </table>
+
+        <p class="note">Add your name, the test date and the build or commit if known. Send the completed checklist and any issue reports to your coordinator. Thank you &mdash; this is how the demo gets safer and easier for real families.</p>
+    </main>
+
+    <footer class="footer">
+        <span>PPAK UTHM &middot; Reporting and sign-off</span>
+        <span class="page-no">6 / 6</span>
+    </footer>
+</section>
+
+</body>
+</html>

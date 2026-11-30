@@ -324,6 +324,7 @@ scripts/start-server.bat           Windows local dev launcher
 |---|---|
 | [`docs/README.md`](docs/README.md) | **Documentation index** — all docs grouped by status |
 | [`HANDOFF.md`](docs/HANDOFF.md) | **Read first in a new session** — verified state, environment, next steps |
+| [`guides/PPAK-Testing-Guide.pdf`](docs/guides/PPAK-Testing-Guide.pdf) | **Printable user testing guide** — smoke test, role checks, cross-role flows, issue reporting |
 | [`FINANCE-MODULE.md`](docs/FINANCE-MODULE.md) | Finance domain model, pricing precedence, billing/payment/refund flows, reports and extension points |
 | [`ADMIN-CONTROL-PLAN.md`](docs/ADMIN-CONTROL-PLAN.md) | The phased admin plan (all phases done) + issue register |
 | [`PERMATA-CURRICULUM-PLAN.md`](docs/PERMATA-CURRICULUM-PLAN.md) | **On hold (KIV)** — PERMATA curriculum integration; awaiting stakeholder input |
