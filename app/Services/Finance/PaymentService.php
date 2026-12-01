@@ -313,7 +313,7 @@ class PaymentService
             ->each(fn (FinancialRecord $invoice) => $this->invoices->recalculate($invoice));
     }
 
-    /** @return Collection<int, array{payment: Payment, available: float}> */
+    /** @return Collection<int, array{payment: Payment, available: float<0.01, max>}> */
     public function availableCreditFor(User $parent): Collection
     {
         return Payment::query()
@@ -329,7 +329,7 @@ class PaymentService
 
                 return ['payment' => $payment, 'available' => $available];
             })
-            ->filter(fn (array $row) => $row['available'] > 0)
+            ->filter(fn (array $row) => $row['available'] >= 0.01)
             ->values();
     }
 

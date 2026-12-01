@@ -16,7 +16,7 @@ memos with photos, a public landing notice board, realtime notifications and a *
 
 | Layer | Choice |
 |---|---|
-| Backend | PHP 8.2+ · Laravel 12 |
+| Backend | PHP 8.3+ · Laravel 12 |
 | Frontend | Inertia.js v2 · React 18 · TypeScript · Vite 7 |
 | UI | Tailwind CSS v4 · shadcn/ui (Radix) · Lucide |
 | Database | MySQL 8 (default) · Postgres 16 (CI + live) · SQLite for tests |
@@ -144,7 +144,7 @@ memos with photos, a public landing notice board, realtime notifications and a *
 
 ## Requirements
 
-- PHP **8.2+** (**8.5** recommended and used by CI/Docker) with `gd`, `exif`, `fileinfo`, `pdo_mysql` (`pdo_pgsql` for Postgres)
+- PHP **8.3+** (**8.5** recommended and used by CI/Docker) with `gd`, `exif`, `fileinfo`, `pdo_mysql` (`pdo_pgsql` for Postgres)
 - Composer, **Node 26 LTS** / npm (Node 20 is end-of-life; 22 and 24 also work)
 - MySQL 8 (Laragon's bundled MySQL, or Docker) — or Postgres 16 for production/Supabase
   (see [`DEPLOY-SUPABASE.md`](docs/DEPLOY-SUPABASE.md))
