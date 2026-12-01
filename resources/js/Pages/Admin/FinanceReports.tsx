@@ -109,7 +109,7 @@ export default function FinanceReports({
                 </Select>
             </div>
 
-            <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <StatCard label={t('finance.billed')} value={formatMoney(data.summary.billed)} icon={TrendingUp} />
                 <StatCard label={t('finance.collected')} value={formatMoney(data.summary.collected)} icon={TrendingUp} />
                 <StatCard label={t('finance.outstanding')} value={formatMoney(data.summary.outstanding)} icon={TrendingUp} />
