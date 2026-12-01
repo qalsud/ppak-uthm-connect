@@ -255,7 +255,7 @@ Supabase dashboard) at least once a week, or restore the project before the demo
 | Item | Impact on hosting |
 |---|---|
 | **SEC‑11** — payment-completion race | **Fixed** with a provider-agnostic atomic claim; Stripe remains a provisional adapter. |
-| **INFRA‑01** — PHP 8.3+ | Pick PHP 8.3 or 8.4 on the host; local Laragon can stay 8.2 until then. |
+| **INFRA‑01** — PHP 8.3+ | Pick PHP 8.5 on the host; local Laragon can stay 8.2 until then. |
 | **DEP‑02** — React 19 / Inertia 3 / Vite 8 / TS 7 | Not a hosting blocker; defer until after the demo. |
 | **PROC‑01** — external error tracking | With `APP_DEBUG=false`, production errors only reach the log. For a temporary demo, `LOG_LEVEL=warning` + host log retention is enough; add Sentry if the demo will run unattended. |
 

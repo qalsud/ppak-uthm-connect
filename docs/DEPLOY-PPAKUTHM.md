@@ -17,7 +17,7 @@ For the GitHub Actions CI/CD workflows, see [`GITHUB-ACTIONS.md`](GITHUB-ACTIONS
 ```
 Browser ──HTTPS──> nginx :443 (certbot)
                       ├── ppakuthm.com / www.ppakuthm.com
-                      │       └── proxy → 127.0.0.1:8083 → app (Apache + PHP 8.3)
+                      │       └── proxy → 127.0.0.1:8083 → app (Apache + PHP 8.5)
                       └── ws.ppakuthm.com
                               └── proxy → 127.0.0.1:8084 → reverb :8082
 
@@ -126,7 +126,7 @@ cp .env.server.example .env
 Generate secrets **without pasting them into the terminal history**:
 
 ```bash
-APP_KEY=$(docker run --rm php:8.3-cli php -r "echo 'base64:'.base64_encode(random_bytes(32));")
+APP_KEY=$(docker run --rm php:8.5-cli php -r "echo 'base64:'.base64_encode(random_bytes(32));")
 DB_PASS=$(openssl rand -hex 16)
 REV_KEY=$(openssl rand -hex 16)
 REV_SECRET=$(openssl rand -hex 16)

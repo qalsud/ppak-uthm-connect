@@ -142,7 +142,8 @@ Once that succeeds, set it to `true`. Every successful CI run on `main` will the
 - require these status checks:
   - `Backend (Pint + Tests)`
   - `Backend (Postgres)`
-  - `Frontend (Typecheck + Build)`.
+  - `Frontend (Typecheck + Build)`
+  - `Docker image build`.
 
 This prevents a broken commit from reaching the deploy job at all.
 

@@ -1,5 +1,5 @@
 # ---------- Stage 1: build the frontend ----------
-FROM node:20-alpine AS assets
+FROM node:26-alpine AS assets
 
 # Baked into the JS bundle at build time. For the local Docker stack the browser
 # reaches Reverb on the host (localhost:8080); override for a deployed host.
@@ -18,7 +18,7 @@ RUN printf 'VITE_REVERB_APP_KEY=%s\nVITE_REVERB_HOST=%s\nVITE_REVERB_PORT=%s\nVI
     && npm run build
 
 # ---------- Stage 2: PHP + Apache runtime ----------
-FROM php:8.3-apache
+FROM php:8.5-apache
 
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 

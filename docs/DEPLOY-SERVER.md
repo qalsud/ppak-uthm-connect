@@ -99,7 +99,7 @@ Generate the secrets:
 ```bash
 # Laravel APP_KEY (either line)
 php artisan key:generate --show
-docker run --rm php:8.3-cli php -r "echo 'base64:'.base64_encode(random_bytes(32)).PHP_EOL;"
+docker run --rm php:8.5-cli php -r "echo 'base64:'.base64_encode(random_bytes(32)).PHP_EOL;"
 
 # Random values for the database and Reverb
 openssl rand -hex 16   # DB_PASSWORD

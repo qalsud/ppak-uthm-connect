@@ -144,8 +144,8 @@ memos with photos, a public landing notice board, realtime notifications and a *
 
 ## Requirements
 
-- PHP **8.2+** (8.3 recommended) with `gd`, `exif`, `fileinfo`, `pdo_mysql` (`pdo_pgsql` for Postgres)
-- Composer, Node 20+ / npm
+- PHP **8.2+** (**8.5** recommended and used by CI/Docker) with `gd`, `exif`, `fileinfo`, `pdo_mysql` (`pdo_pgsql` for Postgres)
+- Composer, **Node 26 LTS** / npm (Node 20 is end-of-life; 22 and 24 also work)
 - MySQL 8 (Laragon's bundled MySQL, or Docker) — or Postgres 16 for production/Supabase
   (see [`DEPLOY-SUPABASE.md`](docs/DEPLOY-SUPABASE.md))
 
@@ -219,9 +219,9 @@ npm run build          # tsc typecheck + Vite production build
 php artisan check:routes  # frontend route names vs registered routes
 ```
 
-CI runs three jobs on every push/PR: **Backend (Pint + tests + Larastan)**, **Backend (Postgres 16)**
-and **Frontend (ESLint + typecheck + dependency audit + build)**. A green `main` build auto-deploys
-when `AUTO_DEPLOY=true` — see [`GITHUB-ACTIONS.md`](docs/GITHUB-ACTIONS.md).
+CI runs four jobs on every push/PR: **Backend (Pint + tests + Larastan)**, **Backend (Postgres 16)**,
+**Frontend (ESLint + typecheck + dependency audit + build)** and a **Docker image build**. A green
+`main` build auto-deploys when `AUTO_DEPLOY=true` — see [`GITHUB-ACTIONS.md`](docs/GITHUB-ACTIONS.md).
 
 ## Configuration
 
