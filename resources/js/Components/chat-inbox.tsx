@@ -196,7 +196,7 @@ export default function ChatInbox({
             )}
 
             <div
-                className={`flex min-h-0 flex-col rounded-2xl border bg-card ${
+                className={`flex min-h-0 min-w-0 flex-col rounded-2xl border bg-card ${
                     hideList ? '' : 'lg:col-span-2'
                 } ${open ? 'flex' : 'hidden lg:flex'}`}
             >
