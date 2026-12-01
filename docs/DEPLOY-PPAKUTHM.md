@@ -436,6 +436,29 @@ CRON
 crontab -l
 ```
 
+### Off-site encrypted copy (before risky changes)
+
+The nightly job keeps dumps **on the same VPS**. Copy an encrypted archive off the server so a lost VPS is recoverable:
+
+```bash
+# on the server
+cd /opt/ppak/backups
+sudo apt-get install -y age   # once
+LATEST_DB=$(ls -t db-*.sql.gz ppak-*.sql.gz 2>/dev/null | head -1)
+LATEST_FILES=$(ls -t storage-*.tar.gz 2>/dev/null | head -1)
+tar -czf - "$LATEST_DB" "$LATEST_FILES" | age -p -o "ppak-$(date +%F).tar.gz.age"
+ls -lh "ppak-$(date +%F).tar.gz.age"
+# age prompts for a passphrase — store it in your password manager, not on the server
+```
+
+From your workstation:
+
+```bash
+scp <your-sudo-user>@187.127.114.77:/opt/ppak/backups/ppak-*.tar.gz.age ~/backups/
+```
+
+Restore: `age -d ppak-YYYY-MM-DD.tar.gz.age | tar -xzf -` into a scratch directory, then restore the DB and photo volume as above.
+
 ### Restore (outline)
 
 ```bash
@@ -472,6 +495,37 @@ docker compose -f docker-compose.nginx.yml up -d --build
 # run an artisan command in the app container
 docker compose -f docker-compose.nginx.yml exec app php artisan about
 ```
+
+### Error tracking (Sentry)
+
+`sentry/sentry-laravel` is installed but **inert until a DSN is set**. Nothing is sent from local or CI.
+
+1. Create a **PHP / Laravel** project in Sentry and copy its DSN.
+2. Add to `/opt/ppak/.env`:
+
+```ini
+SENTRY_LARAVEL_DSN=https://<key>@o<org>.ingest.sentry.io/<project>
+SENTRY_ENVIRONMENT=production
+SENTRY_SEND_DEFAULT_PII=false
+# optional release tracking
+SENTRY_RELEASE=<git-sha>
+```
+
+3. Recreate the services that read the environment (a plain restart keeps the old env):
+
+```bash
+cd /opt/ppak
+docker compose -f docker-compose.nginx.yml up -d --force-recreate app queue scheduler
+```
+
+4. Send a test event:
+
+```bash
+docker compose -f docker-compose.nginx.yml exec app php artisan sentry:test
+```
+
+Unhandled HTTP exceptions and failed queue jobs are captured automatically. Keep
+`SENTRY_SEND_DEFAULT_PII=false` because the app handles children's data.
 
 ### Changing the domain or WebSocket host
 
