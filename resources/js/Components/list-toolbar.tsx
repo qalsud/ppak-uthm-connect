@@ -24,7 +24,7 @@ export default function ListToolbar({
                     {filters}
                 </div>
             )}
-            <div className="relative min-w-56 flex-1">
+            <div className="relative w-full min-w-0 sm:w-auto sm:min-w-56 sm:flex-1">
                 <Search
                     aria-hidden="true"
                     className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
