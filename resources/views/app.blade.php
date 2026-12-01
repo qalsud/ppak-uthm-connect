@@ -14,7 +14,7 @@
         <link rel="icon" href="/images/pwa/icon-192.png" type="image/png" sizes="192x192" />
         <link rel="apple-touch-icon" href="/images/pwa/apple-touch-icon.png" sizes="180x180" />
         <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#2d6abb" />
+        <meta name="theme-color" content="#ffffff" />
         <meta name="application-name" content="PPAK Connect" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
